@@ -135,6 +135,8 @@ model MinecraftAccount {
   playtimeCarrySeconds Int          @default(0) @map("playtime_carry_seconds")
   firstSeenAt          DateTime     @default(now()) @map("first_seen_at") @db.Timestamptz(3)
   lastSeenAt           DateTime     @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  // Disqualified players never show on the leaderboard (they still earn and spend tokens normally).
+  leaderboardHidden    Boolean      @default(false) @map("leaderboard_hidden")
 
   user            User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
   balance         TokenBalance?

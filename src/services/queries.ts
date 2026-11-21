@@ -21,7 +21,7 @@ export async function leaderboard(db: DbOrTx, limit: number): Promise<Leaderboar
     SELECT a.username, b.balance
       FROM token_balances b
       JOIN minecraft_accounts a ON a.id = b.mc_account_id
-     WHERE b.balance > 0
+     WHERE b.balance > 0 AND NOT a.leaderboard_hidden
      ORDER BY b.balance DESC, a.username ASC
      LIMIT ${n}`;
   return rows.map((r, i) => ({ rank: i + 1, username: r.username, balance: r.balance }));

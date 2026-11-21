@@ -48,7 +48,8 @@ export const TxType = {
   REFUND: 'REFUND',
   ADMIN_GIVE: 'ADMIN_GIVE',
   ADMIN_TAKE: 'ADMIN_TAKE',
-  ADMIN_SET: 'ADMIN_SET'
+  ADMIN_SET: 'ADMIN_SET',
+  VOTE: 'VOTE'
 } as const
 
 export type TxType = (typeof TxType)[keyof typeof TxType]

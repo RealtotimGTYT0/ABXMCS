@@ -9,11 +9,17 @@ import { ensureMinecraftAccount, normalizeUuid } from "../services/accounts.ts";
 import { adminAdjustTokens } from "../services/admin-tokens.ts";
 import { confirmInGame } from "../services/linking.ts";
 import { recordPlaytime } from "../services/playtime.ts";
+import { getVoteConfig, listVoteSites, recordVote } from "../services/votes.ts";
+import { listLeaderboardHidden, setLeaderboardHidden } from "../services/leaderboard-admin.ts";
+import { getAppearance } from "../services/appearance.ts";
+import { addRankCommand, createRank, deleteRank, grantRank, listRanks, ranksOf, revokeRank, setRankCommands, updateRank } from "../services/ranks.ts";
+import { listWebAdmins, setWebAdmin } from "../services/web-admins.ts";
 import { createPurchase } from "../services/purchases.ts";
 import { catalog, findAccountByUsername, findAccountByUuid, history, leaderboard } from "../services/queries.ts";
 import { ackReward, claimRewards } from "../services/rewards.ts";
 import { getEarningConfig, resolveEarningRate } from "../services/settings.ts";
 import { getBalance } from "../services/tokens.ts";
+import { stripMiniMessage } from "../lib/minimessage.ts";
 
 /**
  * Plugin <-> backend API. Every endpoint is `POST /api/server/<name>` with a JSON body and a
@@ -34,7 +40,7 @@ const MAX_BODY_BYTES = 256 * 1024;
 const PREFIX = "/api/server/";
 
 const uuidStr = z.string().min(32).max(40);
-const mcName = z.string().regex(/^[A-Za-z0-9_]{3,16}$/, "Invalid Minecraft username");
+const mcName = z.string().regex(/^[A-Za-z0-9_.+]{3,16}$/, "Invalid Minecraft username");
 const idemKey = z.string().min(8).max(128);
 const isoDate = z.string().max(40).refine((s) => !Number.isNaN(Date.parse(s)), "Invalid date").transform((s) => new Date(s));
 const seconds = z.number().int().min(0).max(10 * 24 * 3600);
@@ -67,6 +73,9 @@ const schemas = {
     commandsCompleted: z.number().int().min(0).max(1000).optional(),
     error: z.string().max(500).optional(),
   }),
+  vote: z.object({ username: mcName, serviceName: z.string().min(1).max(64), idempotencyKey: idemKey }),
+  "vote/info": z.object({}),
+  discord: z.object({}),
   shop: z.object({}),
   purchase: z.object({ mcUuid: uuidStr, productId: z.string().min(32).max(40), idempotencyKey: idemKey }),
   admin: z.object({
@@ -77,6 +86,26 @@ const schemas = {
     idempotencyKey: idemKey,
     actorName: z.string().min(1).max(32),
     actorUuid: uuidStr.optional(),
+  }),
+  rank: z.object({
+    action: z.enum(["create", "delete", "update", "setcmd", "addcmd", "list", "give", "remove", "info"]),
+    name: z.string().max(32).optional(),
+    displayName: z.string().max(120).optional(),
+    priority: z.number().int().optional(),
+    kind: z.enum(["grant", "revoke"]).optional(),
+    commands: z.array(z.string().max(300)).max(20).optional(),
+    username: mcName.optional(),
+    actorName: z.string().min(1).max(32),
+  }),
+  lbadmin: z.object({
+    action: z.enum(["hide", "show", "list"]),
+    username: mcName.optional(),
+    actorName: z.string().min(1).max(32),
+  }),
+  webadmin: z.object({
+    action: z.enum(["add", "remove", "list"]),
+    username: mcName.optional(),
+    actorName: z.string().min(1).max(32),
   }),
 } as const;
 
@@ -95,15 +124,34 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
 
   async join(c, b) {
     const account = await ensureMinecraftAccount(c.db, b);
+    const topRank = (await ranksOf(c.db, account.id))[0];
     const user = account.userId ? await c.db.user.findUnique({ where: { id: account.userId }, select: { status: true } }) : null;
     return {
       accountId: account.id,
       linked: user?.status === "ACTIVE",
       balance: await getBalance(c.db, account.id),
+      rank: topRank ? stripMiniMessage(topRank.displayName) : "",
+      rankId: topRank?.name ?? "",
       playtimeTotalSeconds: account.playtimeTotalSeconds,
       playtimeCarrySeconds: account.playtimeCarrySeconds,
       secondsPerToken: (await getEarningConfig(c.db)).secondsPerToken,
     };
+  },
+
+  async vote(c, b) {
+    const account = await findAccountByUsername(c.db, b.username);
+    if (!account) throw new AppError("NOT_FOUND", "That player has never joined this server, so there is no account to credit");
+    const r = await recordVote(c.db, { mcAccountId: account.id, serviceName: b.serviceName, idempotencyKey: b.idempotencyKey, now: c.now });
+    return { ...r, mcUuid: account.mcUuid, username: account.username };
+  },
+
+  async "vote/info"(c) {
+    const [cfg, sites] = await Promise.all([getVoteConfig(c.db), listVoteSites(c.db)]);
+    return { tokens: cfg.tokens, cooldownHours: cfg.cooldownHours, sites };
+  },
+
+  async discord(c) {
+    return { url: (await getAppearance(c.db)).discordUrl };
   },
 
   async playtime(c, b) {
@@ -159,7 +207,7 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
     const account = await findAccountByUuid(c.db, normalizeUuid(b.mcUuid));
     const user = account?.userId ? await c.db.user.findUnique({ where: { id: account.userId } }) : null;
     if (!account || !user || user.status !== "ACTIVE") {
-      throw new AppError("ACCOUNT_NOT_LINKED", "Create a website account and link it with /rconfirmT before buying");
+      throw new AppError("ACCOUNT_NOT_LINKED", "Create a website account and link it with /rconfirmt before buying");
     }
     const r = await createPurchase(c.db, {
       mcAccountId: account.id, userId: user.id, productId: b.productId, source: "GAME", idempotencyKey: b.idempotencyKey,
@@ -181,6 +229,54 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
       reason: `${b.action} by ${b.actorName}`,
     });
     return { username: account.username, mcUuid: account.mcUuid, ...r };
+  },
+
+  async rank(c, b) {
+    const actor = { actorLabel: `in-game:${b.actorName}`.slice(0, 64) };
+    const need = (v: string | undefined, what: string) => { if (!v) throw new AppError("VALIDATION", `Missing ${what}`); return v; };
+    const subst = (cmds: string[], username: string, mcUuid: string) => cmds.map((x) => x.replaceAll("{player}", username).replaceAll("{uuid}", mcUuid));
+    switch (b.action) {
+      case "list": return { ranks: await listRanks(c.db) };
+      case "create": { const r = await createRank(c.db, { name: need(b.name, "rank name"), displayName: b.displayName, priority: b.priority }, actor); return { name: r.name, displayName: r.displayName }; }
+      case "update": { const r = await updateRank(c.db, { name: need(b.name, "rank name"), displayName: b.displayName, priority: b.priority }, actor); return { name: r.name, displayName: r.displayName, priority: r.priority }; }
+      case "delete": return deleteRank(c.db, need(b.name, "rank name"), actor);
+      case "setcmd": return { commands: await setRankCommands(c.db, { name: need(b.name, "rank name"), kind: b.kind ?? "grant", commands: b.commands ?? [] }, actor) };
+      case "addcmd": return { commands: await addRankCommand(c.db, { name: need(b.name, "rank name"), kind: b.kind ?? "grant", command: need(b.commands?.[0], "command") }, actor) };
+      case "info": {
+        const account = await findAccountByUsername(c.db, need(b.username, "player name"));
+        if (!account) throw new AppError("NOT_FOUND", "That player has never joined the server");
+        return { username: account.username, ranks: await ranksOf(c.db, account.id) };
+      }
+      case "give":
+      case "remove": {
+        const account = await findAccountByUsername(c.db, need(b.username, "player name"));
+        if (!account) throw new AppError("NOT_FOUND", "That player has never joined the server");
+        const name = need(b.name, "rank name");
+        if (b.action === "give") {
+          const r = await grantRank(c.db, { name, mcAccountId: account.id }, { ...actor, grantedBy: actor.actorLabel });
+          return { username: account.username, mcUuid: account.mcUuid, already: r.already, displayName: r.displayName, commands: subst(r.commands, account.username, account.mcUuid) };
+        }
+        const r = await revokeRank(c.db, { name, mcAccountId: account.id }, actor);
+        return { username: account.username, mcUuid: account.mcUuid, had: r.had, commands: subst(r.commands, account.username, account.mcUuid) };
+      }
+    }
+  },
+
+  async lbadmin(c, b) {
+    if (b.action === "list") return { players: await listLeaderboardHidden(c.db) };
+    if (!b.username) throw new AppError("VALIDATION", "Missing player name");
+    const account = await findAccountByUsername(c.db, b.username);
+    if (!account) throw new AppError("NOT_FOUND", "That player has never joined the server");
+    return setLeaderboardHidden(c.db, { mcAccountId: account.id, hidden: b.action === "hide" }, { actorLabel: `in-game:${b.actorName}`.slice(0, 64) });
+  },
+
+  async webadmin(c, b) {
+    const actor = { actorLabel: `in-game:${b.actorName}`.slice(0, 64) };
+    if (b.action === "list") return { admins: await listWebAdmins(c.db) };
+    if (!b.username) throw new AppError("VALIDATION", "Missing player name");
+    const account = await findAccountByUsername(c.db, b.username);
+    if (!account) throw new AppError("NOT_FOUND", "That player has never joined the server");
+    return setWebAdmin(c.db, { mcAccountId: account.id, admin: b.action === "add" }, actor);
   },
 };
 

@@ -20,7 +20,7 @@ export default async function LinkPage({ searchParams }: { searchParams: Promise
       {code ? (
         <>
           <p className="text-sm text-zinc-300">Join the server as <b>{auth.user.minecraftUsername}</b> and type:</p>
-          <pre className="select-all rounded-lg bg-zinc-950 p-3 text-center text-lg text-amber-400">/rconfirmT {code}</pre>
+          <pre className="select-all rounded-lg bg-zinc-950 p-3 text-center text-lg text-amber-400">/rconfirmt {code}</pre>
           <p className="text-xs text-zinc-500">The code works once and expires in 15 minutes. This page updates by itself when you are linked.</p>
         </>
       ) : <p className="text-sm text-zinc-300">Your code is not shown any more. Get a new one below.</p>}
