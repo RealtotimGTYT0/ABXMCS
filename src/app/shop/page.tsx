@@ -4,6 +4,7 @@ import { getPrisma } from "../../lib/db.ts";
 import { csrfToken, currentAuth } from "../../web/session.ts";
 import { catalog } from "../../services/queries.ts";
 import { getBalance } from "../../services/tokens.ts";
+import { eventBalancesOf } from "../../services/events.ts";
 import { buyAction } from "../actions.ts";
 import { Notice } from "../Notice.tsx";
 import { Rich } from "../Rich.tsx";
@@ -14,9 +15,13 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ e
   const auth = await currentAuth();
   const categories = await catalog(db);
   let balance: number | null = null;
+  let eventBal = new Map<string, number>();
   if (auth?.user.status === "ACTIVE") {
     const acct = await db.minecraftAccount.findUnique({ where: { userId: auth.user.id } });
-    if (acct) balance = await getBalance(db, acct.id);
+    if (acct) {
+      balance = await getBalance(db, acct.id);
+      eventBal = new Map((await eventBalancesOf(db, acct.id)).map((x) => [x.slug, x.balance]));
+    }
   }
   const csrf = auth ? await csrfToken() : "";
   return (
@@ -37,11 +42,12 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ e
                   <h3 className="font-semibold"><Rich text={p.name} /></h3><p className="text-sm text-zinc-400"><Rich text={p.description} /></p>
                   {p.lore.length > 0 && <p className="mt-1 text-xs text-zinc-500"><Rich text={p.lore.join("\n")} /></p>}
                   {p.rankName && <p className="mt-1 text-xs text-amber-400">Gives you the <b>{p.rankName}</b> rank</p>}
+                  {p.event && <p className="mt-1 text-xs text-orange-400">{p.event.name} item. On sale until {p.event.endsAt.toISOString().slice(0, 16).replace("T", " ")} UTC</p>}
                   {p.stockRemaining !== null && <p className="mt-1 text-xs text-zinc-500">{p.stockRemaining} left</p>}</div>
-                <div className="flex items-center justify-between"><span className="font-bold text-amber-400">{p.price} tokens</span>
+                <div className="flex items-center justify-between"><span className="font-bold text-amber-400">{p.price} {p.currency}</span>
                   {balance !== null && (
                     <form action={buyAction}><input type="hidden" name="_csrf" value={csrf} /><input type="hidden" name="productId" value={p.id} /><input type="hidden" name="idempotencyKey" value={randomUUID()} />
-                      <button className="btn" disabled={balance < p.price}>Buy</button></form>)}
+                      <button className="btn" disabled={(p.event ? (eventBal.get(p.event.slug) ?? 0) : balance) < p.price}>Buy</button></form>)}
                 </div>
               </div>))}
           </div>

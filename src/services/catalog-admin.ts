@@ -1,4 +1,5 @@
 import type { Db } from "../lib/db.ts";
+import { grantCommandsOf } from "./ranks.ts";
 import { writeAudit } from "../lib/audit.ts";
 import { AppError } from "../lib/errors.ts";
 import { parseCommandLines, parseImageRef, parseLines } from "../lib/commands.ts";
@@ -76,6 +77,8 @@ export interface ProductInput {
   description?: string;
   imageUrl?: string;
   rankName?: string;
+  /** Event id (like "halloween"): the item is then priced in that event's tokens and only sold while the event runs. */
+  eventSlug?: string;
   price: number | string;
   type?: string;
   iconMaterial?: string;
@@ -109,14 +112,21 @@ export async function saveProduct(db: Db, input: ProductInput, actor: Actor) {
   if (rankName) {
     const rank = await db.rank.findUnique({ where: { name: rankName } });
     if (!rank) throw new AppError("VALIDATION", `There is no rank called "${rankName}". Create it first (Admin > Ranks or /tokens admin rank create)`);
-    rankCommands = rank.grantCommands.length;
+    rankCommands = grantCommandsOf(rank).length;
+  }
+  const eventSlug = (input.eventSlug ?? "").trim().toLowerCase();
+  let eventId: string | null = null;
+  if (eventSlug) {
+    const ev = await db.shopEvent.findUnique({ where: { slug: eventSlug } });
+    if (!ev) throw new AppError("VALIDATION", `There is no event called "${eventSlug}". Create it first (Admin > Events)`);
+    eventId = ev.id;
   }
   if (enabled && commands.length + rankCommands === 0) throw new AppError("VALIDATION", "An item needs at least one command to be for sale (what should the server do when it is bought? A rank item can use the rank's own grant command)");
 
   return db.$transaction(async (tx) => {
     if (!(await tx.category.findUnique({ where: { id: input.categoryId } }))) throw new AppError("NOT_FOUND", "Category not found");
     let id = input.id;
-    const data = { categoryId: input.categoryId, name, description, imageUrl, price, type: type as ProductTypeName, iconMaterial, lore, commands, stockLimit, perPlayerLimit, sortOrder, enabled, rankName };
+    const data = { categoryId: input.categoryId, name, description, imageUrl, price, type: type as ProductTypeName, iconMaterial, lore, commands, stockLimit, perPlayerLimit, sortOrder, enabled, rankName, eventId };
     if (id) {
       const existing = await tx.product.findUnique({ where: { id } });
       if (!existing || existing.deletedAt) throw new AppError("NOT_FOUND", "Item not found");
@@ -144,6 +154,6 @@ export async function deleteProduct(db: Db, id: string, actor: Actor): Promise<v
 export async function listShopForAdmin(db: Db) {
   return db.category.findMany({
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    include: { products: { where: { deletedAt: null }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] } },
+    include: { products: { where: { deletedAt: null }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }], include: { event: { select: { slug: true, tokenName: true } } } } },
   });
 }

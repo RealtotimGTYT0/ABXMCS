@@ -57,6 +57,7 @@ export type ProductMinAggregateOutputType = {
   stockSold: number | null
   perPlayerLimit: number | null
   rankName: string | null
+  eventId: string | null
   sortOrder: number | null
   deletedAt: Date | null
   createdAt: Date | null
@@ -78,6 +79,7 @@ export type ProductMaxAggregateOutputType = {
   stockSold: number | null
   perPlayerLimit: number | null
   rankName: string | null
+  eventId: string | null
   sortOrder: number | null
   deletedAt: Date | null
   createdAt: Date | null
@@ -101,6 +103,7 @@ export type ProductCountAggregateOutputType = {
   stockSold: number
   perPlayerLimit: number
   rankName: number
+  eventId: number
   sortOrder: number
   deletedAt: number
   createdAt: number
@@ -140,6 +143,7 @@ export type ProductMinAggregateInputType = {
   stockSold?: true
   perPlayerLimit?: true
   rankName?: true
+  eventId?: true
   sortOrder?: true
   deletedAt?: true
   createdAt?: true
@@ -161,6 +165,7 @@ export type ProductMaxAggregateInputType = {
   stockSold?: true
   perPlayerLimit?: true
   rankName?: true
+  eventId?: true
   sortOrder?: true
   deletedAt?: true
   createdAt?: true
@@ -184,6 +189,7 @@ export type ProductCountAggregateInputType = {
   stockSold?: true
   perPlayerLimit?: true
   rankName?: true
+  eventId?: true
   sortOrder?: true
   deletedAt?: true
   createdAt?: true
@@ -294,6 +300,7 @@ export type ProductGroupByOutputType = {
   stockSold: number
   perPlayerLimit: number | null
   rankName: string | null
+  eventId: string | null
   sortOrder: number
   deletedAt: Date | null
   createdAt: Date
@@ -340,11 +347,13 @@ export type ProductWhereInput = {
   stockSold?: Prisma.IntFilter<"Product"> | number
   perPlayerLimit?: Prisma.IntNullableFilter<"Product"> | number | null
   rankName?: Prisma.StringNullableFilter<"Product"> | string | null
+  eventId?: Prisma.UuidNullableFilter<"Product"> | string | null
   sortOrder?: Prisma.IntFilter<"Product"> | number
   deletedAt?: Prisma.DateTimeNullableFilter<"Product"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Product"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Product"> | Date | string
   category?: Prisma.XOR<Prisma.CategoryScalarRelationFilter, Prisma.CategoryWhereInput>
+  event?: Prisma.XOR<Prisma.ShopEventNullableScalarRelationFilter, Prisma.ShopEventWhereInput> | null
   purchases?: Prisma.PurchaseListRelationFilter
 }
 
@@ -365,11 +374,13 @@ export type ProductOrderByWithRelationInput = {
   stockSold?: Prisma.SortOrder
   perPlayerLimit?: Prisma.SortOrderInput | Prisma.SortOrder
   rankName?: Prisma.SortOrderInput | Prisma.SortOrder
+  eventId?: Prisma.SortOrderInput | Prisma.SortOrder
   sortOrder?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   category?: Prisma.CategoryOrderByWithRelationInput
+  event?: Prisma.ShopEventOrderByWithRelationInput
   purchases?: Prisma.PurchaseOrderByRelationAggregateInput
 }
 
@@ -393,11 +404,13 @@ export type ProductWhereUniqueInput = Prisma.AtLeast<{
   stockSold?: Prisma.IntFilter<"Product"> | number
   perPlayerLimit?: Prisma.IntNullableFilter<"Product"> | number | null
   rankName?: Prisma.StringNullableFilter<"Product"> | string | null
+  eventId?: Prisma.UuidNullableFilter<"Product"> | string | null
   sortOrder?: Prisma.IntFilter<"Product"> | number
   deletedAt?: Prisma.DateTimeNullableFilter<"Product"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Product"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Product"> | Date | string
   category?: Prisma.XOR<Prisma.CategoryScalarRelationFilter, Prisma.CategoryWhereInput>
+  event?: Prisma.XOR<Prisma.ShopEventNullableScalarRelationFilter, Prisma.ShopEventWhereInput> | null
   purchases?: Prisma.PurchaseListRelationFilter
 }, "id" | "slug">
 
@@ -418,6 +431,7 @@ export type ProductOrderByWithAggregationInput = {
   stockSold?: Prisma.SortOrder
   perPlayerLimit?: Prisma.SortOrderInput | Prisma.SortOrder
   rankName?: Prisma.SortOrderInput | Prisma.SortOrder
+  eventId?: Prisma.SortOrderInput | Prisma.SortOrder
   sortOrder?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -449,6 +463,7 @@ export type ProductScalarWhereWithAggregatesInput = {
   stockSold?: Prisma.IntWithAggregatesFilter<"Product"> | number
   perPlayerLimit?: Prisma.IntNullableWithAggregatesFilter<"Product"> | number | null
   rankName?: Prisma.StringNullableWithAggregatesFilter<"Product"> | string | null
+  eventId?: Prisma.UuidNullableWithAggregatesFilter<"Product"> | string | null
   sortOrder?: Prisma.IntWithAggregatesFilter<"Product"> | number
   deletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Product"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Product"> | Date | string
@@ -476,6 +491,7 @@ export type ProductCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
+  event?: Prisma.ShopEventCreateNestedOneWithoutProductsInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutProductInput
 }
 
@@ -496,6 +512,7 @@ export type ProductUncheckedCreateInput = {
   stockSold?: number
   perPlayerLimit?: number | null
   rankName?: string | null
+  eventId?: string | null
   sortOrder?: number
   deletedAt?: Date | string | null
   createdAt?: Date | string
@@ -524,6 +541,7 @@ export type ProductUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
+  event?: Prisma.ShopEventUpdateOneWithoutProductsNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutProductNestedInput
 }
 
@@ -544,6 +562,7 @@ export type ProductUncheckedUpdateInput = {
   stockSold?: Prisma.IntFieldUpdateOperationsInput | number
   perPlayerLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   rankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -568,6 +587,7 @@ export type ProductCreateManyInput = {
   stockSold?: number
   perPlayerLimit?: number | null
   rankName?: string | null
+  eventId?: string | null
   sortOrder?: number
   deletedAt?: Date | string | null
   createdAt?: Date | string
@@ -613,6 +633,7 @@ export type ProductUncheckedUpdateManyInput = {
   stockSold?: Prisma.IntFieldUpdateOperationsInput | number
   perPlayerLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   rankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -654,6 +675,7 @@ export type ProductCountOrderByAggregateInput = {
   stockSold?: Prisma.SortOrder
   perPlayerLimit?: Prisma.SortOrder
   rankName?: Prisma.SortOrder
+  eventId?: Prisma.SortOrder
   sortOrder?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -683,6 +705,7 @@ export type ProductMaxOrderByAggregateInput = {
   stockSold?: Prisma.SortOrder
   perPlayerLimit?: Prisma.SortOrder
   rankName?: Prisma.SortOrder
+  eventId?: Prisma.SortOrder
   sortOrder?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -704,6 +727,7 @@ export type ProductMinOrderByAggregateInput = {
   stockSold?: Prisma.SortOrder
   perPlayerLimit?: Prisma.SortOrder
   rankName?: Prisma.SortOrder
+  eventId?: Prisma.SortOrder
   sortOrder?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -811,6 +835,48 @@ export type ProductUpdateOneWithoutPurchasesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutPurchasesInput, Prisma.ProductUpdateWithoutPurchasesInput>, Prisma.ProductUncheckedUpdateWithoutPurchasesInput>
 }
 
+export type ProductCreateNestedManyWithoutEventInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutEventInput, Prisma.ProductUncheckedCreateWithoutEventInput> | Prisma.ProductCreateWithoutEventInput[] | Prisma.ProductUncheckedCreateWithoutEventInput[]
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutEventInput | Prisma.ProductCreateOrConnectWithoutEventInput[]
+  createMany?: Prisma.ProductCreateManyEventInputEnvelope
+  connect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+}
+
+export type ProductUncheckedCreateNestedManyWithoutEventInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutEventInput, Prisma.ProductUncheckedCreateWithoutEventInput> | Prisma.ProductCreateWithoutEventInput[] | Prisma.ProductUncheckedCreateWithoutEventInput[]
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutEventInput | Prisma.ProductCreateOrConnectWithoutEventInput[]
+  createMany?: Prisma.ProductCreateManyEventInputEnvelope
+  connect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+}
+
+export type ProductUpdateManyWithoutEventNestedInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutEventInput, Prisma.ProductUncheckedCreateWithoutEventInput> | Prisma.ProductCreateWithoutEventInput[] | Prisma.ProductUncheckedCreateWithoutEventInput[]
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutEventInput | Prisma.ProductCreateOrConnectWithoutEventInput[]
+  upsert?: Prisma.ProductUpsertWithWhereUniqueWithoutEventInput | Prisma.ProductUpsertWithWhereUniqueWithoutEventInput[]
+  createMany?: Prisma.ProductCreateManyEventInputEnvelope
+  set?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+  disconnect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+  delete?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+  connect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+  update?: Prisma.ProductUpdateWithWhereUniqueWithoutEventInput | Prisma.ProductUpdateWithWhereUniqueWithoutEventInput[]
+  updateMany?: Prisma.ProductUpdateManyWithWhereWithoutEventInput | Prisma.ProductUpdateManyWithWhereWithoutEventInput[]
+  deleteMany?: Prisma.ProductScalarWhereInput | Prisma.ProductScalarWhereInput[]
+}
+
+export type ProductUncheckedUpdateManyWithoutEventNestedInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutEventInput, Prisma.ProductUncheckedCreateWithoutEventInput> | Prisma.ProductCreateWithoutEventInput[] | Prisma.ProductUncheckedCreateWithoutEventInput[]
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutEventInput | Prisma.ProductCreateOrConnectWithoutEventInput[]
+  upsert?: Prisma.ProductUpsertWithWhereUniqueWithoutEventInput | Prisma.ProductUpsertWithWhereUniqueWithoutEventInput[]
+  createMany?: Prisma.ProductCreateManyEventInputEnvelope
+  set?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+  disconnect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+  delete?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+  connect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+  update?: Prisma.ProductUpdateWithWhereUniqueWithoutEventInput | Prisma.ProductUpdateWithWhereUniqueWithoutEventInput[]
+  updateMany?: Prisma.ProductUpdateManyWithWhereWithoutEventInput | Prisma.ProductUpdateManyWithWhereWithoutEventInput[]
+  deleteMany?: Prisma.ProductScalarWhereInput | Prisma.ProductScalarWhereInput[]
+}
+
 export type ProductCreateWithoutCategoryInput = {
   id?: string
   slug: string
@@ -831,6 +897,7 @@ export type ProductCreateWithoutCategoryInput = {
   deletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  event?: Prisma.ShopEventCreateNestedOneWithoutProductsInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutProductInput
 }
 
@@ -850,6 +917,7 @@ export type ProductUncheckedCreateWithoutCategoryInput = {
   stockSold?: number
   perPlayerLimit?: number | null
   rankName?: string | null
+  eventId?: string | null
   sortOrder?: number
   deletedAt?: Date | string | null
   createdAt?: Date | string
@@ -903,6 +971,7 @@ export type ProductScalarWhereInput = {
   stockSold?: Prisma.IntFilter<"Product"> | number
   perPlayerLimit?: Prisma.IntNullableFilter<"Product"> | number | null
   rankName?: Prisma.StringNullableFilter<"Product"> | string | null
+  eventId?: Prisma.UuidNullableFilter<"Product"> | string | null
   sortOrder?: Prisma.IntFilter<"Product"> | number
   deletedAt?: Prisma.DateTimeNullableFilter<"Product"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Product"> | Date | string
@@ -930,6 +999,7 @@ export type ProductCreateWithoutPurchasesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
+  event?: Prisma.ShopEventCreateNestedOneWithoutProductsInput
 }
 
 export type ProductUncheckedCreateWithoutPurchasesInput = {
@@ -949,6 +1019,7 @@ export type ProductUncheckedCreateWithoutPurchasesInput = {
   stockSold?: number
   perPlayerLimit?: number | null
   rankName?: string | null
+  eventId?: string | null
   sortOrder?: number
   deletedAt?: Date | string | null
   createdAt?: Date | string
@@ -992,6 +1063,7 @@ export type ProductUpdateWithoutPurchasesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
+  event?: Prisma.ShopEventUpdateOneWithoutProductsNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutPurchasesInput = {
@@ -1011,10 +1083,85 @@ export type ProductUncheckedUpdateWithoutPurchasesInput = {
   stockSold?: Prisma.IntFieldUpdateOperationsInput | number
   perPlayerLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   rankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type ProductCreateWithoutEventInput = {
+  id?: string
+  slug: string
+  name: string
+  description?: string
+  imageUrl?: string | null
+  price: number
+  type: $Enums.ProductType
+  iconMaterial?: string
+  lore?: Prisma.ProductCreateloreInput | string[]
+  commands?: Prisma.ProductCreatecommandsInput | string[]
+  enabled?: boolean
+  stockLimit?: number | null
+  stockSold?: number
+  perPlayerLimit?: number | null
+  rankName?: string | null
+  sortOrder?: number
+  deletedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  category: Prisma.CategoryCreateNestedOneWithoutProductsInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutProductInput
+}
+
+export type ProductUncheckedCreateWithoutEventInput = {
+  id?: string
+  categoryId: string
+  slug: string
+  name: string
+  description?: string
+  imageUrl?: string | null
+  price: number
+  type: $Enums.ProductType
+  iconMaterial?: string
+  lore?: Prisma.ProductCreateloreInput | string[]
+  commands?: Prisma.ProductCreatecommandsInput | string[]
+  enabled?: boolean
+  stockLimit?: number | null
+  stockSold?: number
+  perPlayerLimit?: number | null
+  rankName?: string | null
+  sortOrder?: number
+  deletedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutProductInput
+}
+
+export type ProductCreateOrConnectWithoutEventInput = {
+  where: Prisma.ProductWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProductCreateWithoutEventInput, Prisma.ProductUncheckedCreateWithoutEventInput>
+}
+
+export type ProductCreateManyEventInputEnvelope = {
+  data: Prisma.ProductCreateManyEventInput | Prisma.ProductCreateManyEventInput[]
+  skipDuplicates?: boolean
+}
+
+export type ProductUpsertWithWhereUniqueWithoutEventInput = {
+  where: Prisma.ProductWhereUniqueInput
+  update: Prisma.XOR<Prisma.ProductUpdateWithoutEventInput, Prisma.ProductUncheckedUpdateWithoutEventInput>
+  create: Prisma.XOR<Prisma.ProductCreateWithoutEventInput, Prisma.ProductUncheckedCreateWithoutEventInput>
+}
+
+export type ProductUpdateWithWhereUniqueWithoutEventInput = {
+  where: Prisma.ProductWhereUniqueInput
+  data: Prisma.XOR<Prisma.ProductUpdateWithoutEventInput, Prisma.ProductUncheckedUpdateWithoutEventInput>
+}
+
+export type ProductUpdateManyWithWhereWithoutEventInput = {
+  where: Prisma.ProductScalarWhereInput
+  data: Prisma.XOR<Prisma.ProductUpdateManyMutationInput, Prisma.ProductUncheckedUpdateManyWithoutEventInput>
 }
 
 export type ProductCreateManyCategoryInput = {
@@ -1033,6 +1180,7 @@ export type ProductCreateManyCategoryInput = {
   stockSold?: number
   perPlayerLimit?: number | null
   rankName?: string | null
+  eventId?: string | null
   sortOrder?: number
   deletedAt?: Date | string | null
   createdAt?: Date | string
@@ -1059,11 +1207,107 @@ export type ProductUpdateWithoutCategoryInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  event?: Prisma.ShopEventUpdateOneWithoutProductsNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutCategoryInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  price?: Prisma.IntFieldUpdateOperationsInput | number
+  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
+  iconMaterial?: Prisma.StringFieldUpdateOperationsInput | string
+  lore?: Prisma.ProductUpdateloreInput | string[]
+  commands?: Prisma.ProductUpdatecommandsInput | string[]
+  enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  stockLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockSold?: Prisma.IntFieldUpdateOperationsInput | number
+  perPlayerLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  rankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutProductNestedInput
+}
+
+export type ProductUncheckedUpdateManyWithoutCategoryInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  price?: Prisma.IntFieldUpdateOperationsInput | number
+  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
+  iconMaterial?: Prisma.StringFieldUpdateOperationsInput | string
+  lore?: Prisma.ProductUpdateloreInput | string[]
+  commands?: Prisma.ProductUpdatecommandsInput | string[]
+  enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  stockLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockSold?: Prisma.IntFieldUpdateOperationsInput | number
+  perPlayerLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  rankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type ProductCreateManyEventInput = {
+  id?: string
+  categoryId: string
+  slug: string
+  name: string
+  description?: string
+  imageUrl?: string | null
+  price: number
+  type: $Enums.ProductType
+  iconMaterial?: string
+  lore?: Prisma.ProductCreateloreInput | string[]
+  commands?: Prisma.ProductCreatecommandsInput | string[]
+  enabled?: boolean
+  stockLimit?: number | null
+  stockSold?: number
+  perPlayerLimit?: number | null
+  rankName?: string | null
+  sortOrder?: number
+  deletedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type ProductUpdateWithoutEventInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  price?: Prisma.IntFieldUpdateOperationsInput | number
+  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
+  iconMaterial?: Prisma.StringFieldUpdateOperationsInput | string
+  lore?: Prisma.ProductUpdateloreInput | string[]
+  commands?: Prisma.ProductUpdatecommandsInput | string[]
+  enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  stockLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockSold?: Prisma.IntFieldUpdateOperationsInput | number
+  perPlayerLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  rankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutProductNestedInput
+}
+
+export type ProductUncheckedUpdateWithoutEventInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  categoryId?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1085,8 +1329,9 @@ export type ProductUncheckedUpdateWithoutCategoryInput = {
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutProductNestedInput
 }
 
-export type ProductUncheckedUpdateManyWithoutCategoryInput = {
+export type ProductUncheckedUpdateManyWithoutEventInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  categoryId?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1155,11 +1400,13 @@ export type ProductSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   stockSold?: boolean
   perPlayerLimit?: boolean
   rankName?: boolean
+  eventId?: boolean
   sortOrder?: boolean
   deletedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   category?: boolean | Prisma.CategoryDefaultArgs<ExtArgs>
+  event?: boolean | Prisma.Product$eventArgs<ExtArgs>
   purchases?: boolean | Prisma.Product$purchasesArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["product"]>
@@ -1181,11 +1428,13 @@ export type ProductSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   stockSold?: boolean
   perPlayerLimit?: boolean
   rankName?: boolean
+  eventId?: boolean
   sortOrder?: boolean
   deletedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   category?: boolean | Prisma.CategoryDefaultArgs<ExtArgs>
+  event?: boolean | Prisma.Product$eventArgs<ExtArgs>
 }, ExtArgs["result"]["product"]>
 
 export type ProductSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1205,11 +1454,13 @@ export type ProductSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   stockSold?: boolean
   perPlayerLimit?: boolean
   rankName?: boolean
+  eventId?: boolean
   sortOrder?: boolean
   deletedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   category?: boolean | Prisma.CategoryDefaultArgs<ExtArgs>
+  event?: boolean | Prisma.Product$eventArgs<ExtArgs>
 }, ExtArgs["result"]["product"]>
 
 export type ProductSelectScalar = {
@@ -1229,29 +1480,34 @@ export type ProductSelectScalar = {
   stockSold?: boolean
   perPlayerLimit?: boolean
   rankName?: boolean
+  eventId?: boolean
   sortOrder?: boolean
   deletedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "categoryId" | "slug" | "name" | "description" | "imageUrl" | "price" | "type" | "iconMaterial" | "lore" | "commands" | "enabled" | "stockLimit" | "stockSold" | "perPlayerLimit" | "rankName" | "sortOrder" | "deletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["product"]>
+export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "categoryId" | "slug" | "name" | "description" | "imageUrl" | "price" | "type" | "iconMaterial" | "lore" | "commands" | "enabled" | "stockLimit" | "stockSold" | "perPlayerLimit" | "rankName" | "eventId" | "sortOrder" | "deletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["product"]>
 export type ProductInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   category?: boolean | Prisma.CategoryDefaultArgs<ExtArgs>
+  event?: boolean | Prisma.Product$eventArgs<ExtArgs>
   purchases?: boolean | Prisma.Product$purchasesArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ProductIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   category?: boolean | Prisma.CategoryDefaultArgs<ExtArgs>
+  event?: boolean | Prisma.Product$eventArgs<ExtArgs>
 }
 export type ProductIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   category?: boolean | Prisma.CategoryDefaultArgs<ExtArgs>
+  event?: boolean | Prisma.Product$eventArgs<ExtArgs>
 }
 
 export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Product"
   objects: {
     category: Prisma.$CategoryPayload<ExtArgs>
+    event: Prisma.$ShopEventPayload<ExtArgs> | null
     purchases: Prisma.$PurchasePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1271,6 +1527,7 @@ export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     stockSold: number
     perPlayerLimit: number | null
     rankName: string | null
+    eventId: string | null
     sortOrder: number
     deletedAt: Date | null
     createdAt: Date
@@ -1670,6 +1927,7 @@ readonly fields: ProductFieldRefs;
 export interface Prisma__ProductClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   category<T extends Prisma.CategoryDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CategoryDefaultArgs<ExtArgs>>): Prisma.Prisma__CategoryClient<runtime.Types.Result.GetResult<Prisma.$CategoryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  event<T extends Prisma.Product$eventArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$eventArgs<ExtArgs>>): Prisma.Prisma__ShopEventClient<runtime.Types.Result.GetResult<Prisma.$ShopEventPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   purchases<T extends Prisma.Product$purchasesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$purchasesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PurchasePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1716,6 +1974,7 @@ export interface ProductFieldRefs {
   readonly stockSold: Prisma.FieldRef<"Product", 'Int'>
   readonly perPlayerLimit: Prisma.FieldRef<"Product", 'Int'>
   readonly rankName: Prisma.FieldRef<"Product", 'String'>
+  readonly eventId: Prisma.FieldRef<"Product", 'String'>
   readonly sortOrder: Prisma.FieldRef<"Product", 'Int'>
   readonly deletedAt: Prisma.FieldRef<"Product", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Product", 'DateTime'>
@@ -2118,6 +2377,25 @@ export type ProductDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inter
    * Limit how many Products to delete.
    */
   limit?: number
+}
+
+/**
+ * Product.event
+ */
+export type Product$eventArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ShopEvent
+   */
+  select?: Prisma.ShopEventSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ShopEvent
+   */
+  omit?: Prisma.ShopEventOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ShopEventInclude<ExtArgs> | null
+  where?: Prisma.ShopEventWhereInput
 }
 
 /**

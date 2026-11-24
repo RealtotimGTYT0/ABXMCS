@@ -43,6 +43,7 @@ export type PurchaseMinAggregateOutputType = {
   unitPrice: number | null
   source: $Enums.PurchaseSource | null
   status: $Enums.PurchaseStatus | null
+  eventId: string | null
   idempotencyKey: string | null
   failureReason: string | null
   createdAt: Date | null
@@ -59,6 +60,7 @@ export type PurchaseMaxAggregateOutputType = {
   unitPrice: number | null
   source: $Enums.PurchaseSource | null
   status: $Enums.PurchaseStatus | null
+  eventId: string | null
   idempotencyKey: string | null
   failureReason: string | null
   createdAt: Date | null
@@ -75,6 +77,7 @@ export type PurchaseCountAggregateOutputType = {
   unitPrice: number
   source: number
   status: number
+  eventId: number
   idempotencyKey: number
   failureReason: number
   createdAt: number
@@ -101,6 +104,7 @@ export type PurchaseMinAggregateInputType = {
   unitPrice?: true
   source?: true
   status?: true
+  eventId?: true
   idempotencyKey?: true
   failureReason?: true
   createdAt?: true
@@ -117,6 +121,7 @@ export type PurchaseMaxAggregateInputType = {
   unitPrice?: true
   source?: true
   status?: true
+  eventId?: true
   idempotencyKey?: true
   failureReason?: true
   createdAt?: true
@@ -133,6 +138,7 @@ export type PurchaseCountAggregateInputType = {
   unitPrice?: true
   source?: true
   status?: true
+  eventId?: true
   idempotencyKey?: true
   failureReason?: true
   createdAt?: true
@@ -236,6 +242,7 @@ export type PurchaseGroupByOutputType = {
   unitPrice: number
   source: $Enums.PurchaseSource
   status: $Enums.PurchaseStatus
+  eventId: string | null
   idempotencyKey: string
   failureReason: string | null
   createdAt: Date
@@ -275,6 +282,7 @@ export type PurchaseWhereInput = {
   unitPrice?: Prisma.IntFilter<"Purchase"> | number
   source?: Prisma.EnumPurchaseSourceFilter<"Purchase"> | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFilter<"Purchase"> | $Enums.PurchaseStatus
+  eventId?: Prisma.UuidNullableFilter<"Purchase"> | string | null
   idempotencyKey?: Prisma.StringFilter<"Purchase"> | string
   failureReason?: Prisma.StringNullableFilter<"Purchase"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Purchase"> | Date | string
@@ -296,6 +304,7 @@ export type PurchaseOrderByWithRelationInput = {
   unitPrice?: Prisma.SortOrder
   source?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  eventId?: Prisma.SortOrderInput | Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
   failureReason?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -321,6 +330,7 @@ export type PurchaseWhereUniqueInput = Prisma.AtLeast<{
   unitPrice?: Prisma.IntFilter<"Purchase"> | number
   source?: Prisma.EnumPurchaseSourceFilter<"Purchase"> | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFilter<"Purchase"> | $Enums.PurchaseStatus
+  eventId?: Prisma.UuidNullableFilter<"Purchase"> | string | null
   failureReason?: Prisma.StringNullableFilter<"Purchase"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Purchase"> | Date | string
   deliveredAt?: Prisma.DateTimeNullableFilter<"Purchase"> | Date | string | null
@@ -341,6 +351,7 @@ export type PurchaseOrderByWithAggregationInput = {
   unitPrice?: Prisma.SortOrder
   source?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  eventId?: Prisma.SortOrderInput | Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
   failureReason?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -365,6 +376,7 @@ export type PurchaseScalarWhereWithAggregatesInput = {
   unitPrice?: Prisma.IntWithAggregatesFilter<"Purchase"> | number
   source?: Prisma.EnumPurchaseSourceWithAggregatesFilter<"Purchase"> | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusWithAggregatesFilter<"Purchase"> | $Enums.PurchaseStatus
+  eventId?: Prisma.UuidNullableWithAggregatesFilter<"Purchase"> | string | null
   idempotencyKey?: Prisma.StringWithAggregatesFilter<"Purchase"> | string
   failureReason?: Prisma.StringNullableWithAggregatesFilter<"Purchase"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Purchase"> | Date | string
@@ -378,6 +390,7 @@ export type PurchaseCreateInput = {
   unitPrice: number
   source: $Enums.PurchaseSource
   status?: $Enums.PurchaseStatus
+  eventId?: string | null
   idempotencyKey: string
   failureReason?: string | null
   createdAt?: Date | string
@@ -399,6 +412,7 @@ export type PurchaseUncheckedCreateInput = {
   unitPrice: number
   source: $Enums.PurchaseSource
   status?: $Enums.PurchaseStatus
+  eventId?: string | null
   idempotencyKey: string
   failureReason?: string | null
   createdAt?: Date | string
@@ -414,6 +428,7 @@ export type PurchaseUpdateInput = {
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   source?: Prisma.EnumPurchaseSourceFieldUpdateOperationsInput | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -435,6 +450,7 @@ export type PurchaseUncheckedUpdateInput = {
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   source?: Prisma.EnumPurchaseSourceFieldUpdateOperationsInput | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -453,6 +469,7 @@ export type PurchaseCreateManyInput = {
   unitPrice: number
   source: $Enums.PurchaseSource
   status?: $Enums.PurchaseStatus
+  eventId?: string | null
   idempotencyKey: string
   failureReason?: string | null
   createdAt?: Date | string
@@ -466,6 +483,7 @@ export type PurchaseUpdateManyMutationInput = {
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   source?: Prisma.EnumPurchaseSourceFieldUpdateOperationsInput | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -482,6 +500,7 @@ export type PurchaseUncheckedUpdateManyInput = {
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   source?: Prisma.EnumPurchaseSourceFieldUpdateOperationsInput | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -513,6 +532,7 @@ export type PurchaseCountOrderByAggregateInput = {
   unitPrice?: Prisma.SortOrder
   source?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  eventId?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
   failureReason?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -533,6 +553,7 @@ export type PurchaseMaxOrderByAggregateInput = {
   unitPrice?: Prisma.SortOrder
   source?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  eventId?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
   failureReason?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -549,6 +570,7 @@ export type PurchaseMinOrderByAggregateInput = {
   unitPrice?: Prisma.SortOrder
   source?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  eventId?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
   failureReason?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -735,6 +757,7 @@ export type PurchaseCreateWithoutUserInput = {
   unitPrice: number
   source: $Enums.PurchaseSource
   status?: $Enums.PurchaseStatus
+  eventId?: string | null
   idempotencyKey: string
   failureReason?: string | null
   createdAt?: Date | string
@@ -754,6 +777,7 @@ export type PurchaseUncheckedCreateWithoutUserInput = {
   unitPrice: number
   source: $Enums.PurchaseSource
   status?: $Enums.PurchaseStatus
+  eventId?: string | null
   idempotencyKey: string
   failureReason?: string | null
   createdAt?: Date | string
@@ -801,6 +825,7 @@ export type PurchaseScalarWhereInput = {
   unitPrice?: Prisma.IntFilter<"Purchase"> | number
   source?: Prisma.EnumPurchaseSourceFilter<"Purchase"> | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFilter<"Purchase"> | $Enums.PurchaseStatus
+  eventId?: Prisma.UuidNullableFilter<"Purchase"> | string | null
   idempotencyKey?: Prisma.StringFilter<"Purchase"> | string
   failureReason?: Prisma.StringNullableFilter<"Purchase"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Purchase"> | Date | string
@@ -814,6 +839,7 @@ export type PurchaseCreateWithoutAccountInput = {
   unitPrice: number
   source: $Enums.PurchaseSource
   status?: $Enums.PurchaseStatus
+  eventId?: string | null
   idempotencyKey: string
   failureReason?: string | null
   createdAt?: Date | string
@@ -833,6 +859,7 @@ export type PurchaseUncheckedCreateWithoutAccountInput = {
   unitPrice: number
   source: $Enums.PurchaseSource
   status?: $Enums.PurchaseStatus
+  eventId?: string | null
   idempotencyKey: string
   failureReason?: string | null
   createdAt?: Date | string
@@ -874,6 +901,7 @@ export type PurchaseCreateWithoutTransactionsInput = {
   unitPrice: number
   source: $Enums.PurchaseSource
   status?: $Enums.PurchaseStatus
+  eventId?: string | null
   idempotencyKey: string
   failureReason?: string | null
   createdAt?: Date | string
@@ -894,6 +922,7 @@ export type PurchaseUncheckedCreateWithoutTransactionsInput = {
   unitPrice: number
   source: $Enums.PurchaseSource
   status?: $Enums.PurchaseStatus
+  eventId?: string | null
   idempotencyKey: string
   failureReason?: string | null
   createdAt?: Date | string
@@ -924,6 +953,7 @@ export type PurchaseUpdateWithoutTransactionsInput = {
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   source?: Prisma.EnumPurchaseSourceFieldUpdateOperationsInput | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -944,6 +974,7 @@ export type PurchaseUncheckedUpdateWithoutTransactionsInput = {
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   source?: Prisma.EnumPurchaseSourceFieldUpdateOperationsInput | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -958,6 +989,7 @@ export type PurchaseCreateWithoutProductInput = {
   unitPrice: number
   source: $Enums.PurchaseSource
   status?: $Enums.PurchaseStatus
+  eventId?: string | null
   idempotencyKey: string
   failureReason?: string | null
   createdAt?: Date | string
@@ -977,6 +1009,7 @@ export type PurchaseUncheckedCreateWithoutProductInput = {
   unitPrice: number
   source: $Enums.PurchaseSource
   status?: $Enums.PurchaseStatus
+  eventId?: string | null
   idempotencyKey: string
   failureReason?: string | null
   createdAt?: Date | string
@@ -1018,6 +1051,7 @@ export type PurchaseCreateWithoutRewardInput = {
   unitPrice: number
   source: $Enums.PurchaseSource
   status?: $Enums.PurchaseStatus
+  eventId?: string | null
   idempotencyKey: string
   failureReason?: string | null
   createdAt?: Date | string
@@ -1038,6 +1072,7 @@ export type PurchaseUncheckedCreateWithoutRewardInput = {
   unitPrice: number
   source: $Enums.PurchaseSource
   status?: $Enums.PurchaseStatus
+  eventId?: string | null
   idempotencyKey: string
   failureReason?: string | null
   createdAt?: Date | string
@@ -1068,6 +1103,7 @@ export type PurchaseUpdateWithoutRewardInput = {
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   source?: Prisma.EnumPurchaseSourceFieldUpdateOperationsInput | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1088,6 +1124,7 @@ export type PurchaseUncheckedUpdateWithoutRewardInput = {
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   source?: Prisma.EnumPurchaseSourceFieldUpdateOperationsInput | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1104,6 +1141,7 @@ export type PurchaseCreateManyUserInput = {
   unitPrice: number
   source: $Enums.PurchaseSource
   status?: $Enums.PurchaseStatus
+  eventId?: string | null
   idempotencyKey: string
   failureReason?: string | null
   createdAt?: Date | string
@@ -1117,6 +1155,7 @@ export type PurchaseUpdateWithoutUserInput = {
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   source?: Prisma.EnumPurchaseSourceFieldUpdateOperationsInput | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1136,6 +1175,7 @@ export type PurchaseUncheckedUpdateWithoutUserInput = {
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   source?: Prisma.EnumPurchaseSourceFieldUpdateOperationsInput | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1153,6 +1193,7 @@ export type PurchaseUncheckedUpdateManyWithoutUserInput = {
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   source?: Prisma.EnumPurchaseSourceFieldUpdateOperationsInput | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1168,6 +1209,7 @@ export type PurchaseCreateManyAccountInput = {
   unitPrice: number
   source: $Enums.PurchaseSource
   status?: $Enums.PurchaseStatus
+  eventId?: string | null
   idempotencyKey: string
   failureReason?: string | null
   createdAt?: Date | string
@@ -1181,6 +1223,7 @@ export type PurchaseUpdateWithoutAccountInput = {
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   source?: Prisma.EnumPurchaseSourceFieldUpdateOperationsInput | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1200,6 +1243,7 @@ export type PurchaseUncheckedUpdateWithoutAccountInput = {
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   source?: Prisma.EnumPurchaseSourceFieldUpdateOperationsInput | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1217,6 +1261,7 @@ export type PurchaseUncheckedUpdateManyWithoutAccountInput = {
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   source?: Prisma.EnumPurchaseSourceFieldUpdateOperationsInput | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1232,6 +1277,7 @@ export type PurchaseCreateManyProductInput = {
   unitPrice: number
   source: $Enums.PurchaseSource
   status?: $Enums.PurchaseStatus
+  eventId?: string | null
   idempotencyKey: string
   failureReason?: string | null
   createdAt?: Date | string
@@ -1245,6 +1291,7 @@ export type PurchaseUpdateWithoutProductInput = {
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   source?: Prisma.EnumPurchaseSourceFieldUpdateOperationsInput | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1264,6 +1311,7 @@ export type PurchaseUncheckedUpdateWithoutProductInput = {
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   source?: Prisma.EnumPurchaseSourceFieldUpdateOperationsInput | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1281,6 +1329,7 @@ export type PurchaseUncheckedUpdateManyWithoutProductInput = {
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   source?: Prisma.EnumPurchaseSourceFieldUpdateOperationsInput | $Enums.PurchaseSource
   status?: Prisma.EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
+  eventId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1328,6 +1377,7 @@ export type PurchaseSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   unitPrice?: boolean
   source?: boolean
   status?: boolean
+  eventId?: boolean
   idempotencyKey?: boolean
   failureReason?: boolean
   createdAt?: boolean
@@ -1350,6 +1400,7 @@ export type PurchaseSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   unitPrice?: boolean
   source?: boolean
   status?: boolean
+  eventId?: boolean
   idempotencyKey?: boolean
   failureReason?: boolean
   createdAt?: boolean
@@ -1369,6 +1420,7 @@ export type PurchaseSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   unitPrice?: boolean
   source?: boolean
   status?: boolean
+  eventId?: boolean
   idempotencyKey?: boolean
   failureReason?: boolean
   createdAt?: boolean
@@ -1388,6 +1440,7 @@ export type PurchaseSelectScalar = {
   unitPrice?: boolean
   source?: boolean
   status?: boolean
+  eventId?: boolean
   idempotencyKey?: boolean
   failureReason?: boolean
   createdAt?: boolean
@@ -1395,7 +1448,7 @@ export type PurchaseSelectScalar = {
   cancelledAt?: boolean
 }
 
-export type PurchaseOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "mcAccountId" | "userId" | "productId" | "productName" | "unitPrice" | "source" | "status" | "idempotencyKey" | "failureReason" | "createdAt" | "deliveredAt" | "cancelledAt", ExtArgs["result"]["purchase"]>
+export type PurchaseOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "mcAccountId" | "userId" | "productId" | "productName" | "unitPrice" | "source" | "status" | "eventId" | "idempotencyKey" | "failureReason" | "createdAt" | "deliveredAt" | "cancelledAt", ExtArgs["result"]["purchase"]>
 export type PurchaseInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   account?: boolean | Prisma.MinecraftAccountDefaultArgs<ExtArgs>
   user?: boolean | Prisma.Purchase$userArgs<ExtArgs>
@@ -1433,6 +1486,7 @@ export type $PurchasePayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     unitPrice: number
     source: $Enums.PurchaseSource
     status: $Enums.PurchaseStatus
+    eventId: string | null
     idempotencyKey: string
     failureReason: string | null
     createdAt: Date
@@ -1874,6 +1928,7 @@ export interface PurchaseFieldRefs {
   readonly unitPrice: Prisma.FieldRef<"Purchase", 'Int'>
   readonly source: Prisma.FieldRef<"Purchase", 'PurchaseSource'>
   readonly status: Prisma.FieldRef<"Purchase", 'PurchaseStatus'>
+  readonly eventId: Prisma.FieldRef<"Purchase", 'String'>
   readonly idempotencyKey: Prisma.FieldRef<"Purchase", 'String'>
   readonly failureReason: Prisma.FieldRef<"Purchase", 'String'>
   readonly createdAt: Prisma.FieldRef<"Purchase", 'DateTime'>

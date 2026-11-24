@@ -417,7 +417,11 @@ export const ModelName = {
   VoteRecord: 'VoteRecord',
   Rank: 'Rank',
   AccountRank: 'AccountRank',
-  UploadedImage: 'UploadedImage'
+  UploadedImage: 'UploadedImage',
+  ShopEvent: 'ShopEvent',
+  EventBalance: 'EventBalance',
+  EventTransaction: 'EventTransaction',
+  EventVoucher: 'EventVoucher'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -433,7 +437,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "minecraftAccount" | "session" | "linkCode" | "tokenBalance" | "tokenTransaction" | "playtimeRecord" | "category" | "product" | "purchase" | "rewardQueue" | "serverInstance" | "serverNonce" | "adminAuditLog" | "setting" | "rateLimitBucket" | "voteSite" | "voteRecord" | "rank" | "accountRank" | "uploadedImage"
+    modelProps: "user" | "minecraftAccount" | "session" | "linkCode" | "tokenBalance" | "tokenTransaction" | "playtimeRecord" | "category" | "product" | "purchase" | "rewardQueue" | "serverInstance" | "serverNonce" | "adminAuditLog" | "setting" | "rateLimitBucket" | "voteSite" | "voteRecord" | "rank" | "accountRank" | "uploadedImage" | "shopEvent" | "eventBalance" | "eventTransaction" | "eventVoucher"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1991,6 +1995,302 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ShopEvent: {
+      payload: Prisma.$ShopEventPayload<ExtArgs>
+      fields: Prisma.ShopEventFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ShopEventFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShopEventPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ShopEventFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShopEventPayload>
+        }
+        findFirst: {
+          args: Prisma.ShopEventFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShopEventPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ShopEventFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShopEventPayload>
+        }
+        findMany: {
+          args: Prisma.ShopEventFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShopEventPayload>[]
+        }
+        create: {
+          args: Prisma.ShopEventCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShopEventPayload>
+        }
+        createMany: {
+          args: Prisma.ShopEventCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ShopEventCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShopEventPayload>[]
+        }
+        delete: {
+          args: Prisma.ShopEventDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShopEventPayload>
+        }
+        update: {
+          args: Prisma.ShopEventUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShopEventPayload>
+        }
+        deleteMany: {
+          args: Prisma.ShopEventDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ShopEventUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ShopEventUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShopEventPayload>[]
+        }
+        upsert: {
+          args: Prisma.ShopEventUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShopEventPayload>
+        }
+        aggregate: {
+          args: Prisma.ShopEventAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateShopEvent>
+        }
+        groupBy: {
+          args: Prisma.ShopEventGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ShopEventGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ShopEventCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ShopEventCountAggregateOutputType> | number
+        }
+      }
+    }
+    EventBalance: {
+      payload: Prisma.$EventBalancePayload<ExtArgs>
+      fields: Prisma.EventBalanceFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.EventBalanceFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventBalancePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.EventBalanceFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventBalancePayload>
+        }
+        findFirst: {
+          args: Prisma.EventBalanceFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventBalancePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.EventBalanceFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventBalancePayload>
+        }
+        findMany: {
+          args: Prisma.EventBalanceFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventBalancePayload>[]
+        }
+        create: {
+          args: Prisma.EventBalanceCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventBalancePayload>
+        }
+        createMany: {
+          args: Prisma.EventBalanceCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.EventBalanceCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventBalancePayload>[]
+        }
+        delete: {
+          args: Prisma.EventBalanceDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventBalancePayload>
+        }
+        update: {
+          args: Prisma.EventBalanceUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventBalancePayload>
+        }
+        deleteMany: {
+          args: Prisma.EventBalanceDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.EventBalanceUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.EventBalanceUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventBalancePayload>[]
+        }
+        upsert: {
+          args: Prisma.EventBalanceUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventBalancePayload>
+        }
+        aggregate: {
+          args: Prisma.EventBalanceAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateEventBalance>
+        }
+        groupBy: {
+          args: Prisma.EventBalanceGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.EventBalanceGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.EventBalanceCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.EventBalanceCountAggregateOutputType> | number
+        }
+      }
+    }
+    EventTransaction: {
+      payload: Prisma.$EventTransactionPayload<ExtArgs>
+      fields: Prisma.EventTransactionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.EventTransactionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventTransactionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.EventTransactionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventTransactionPayload>
+        }
+        findFirst: {
+          args: Prisma.EventTransactionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventTransactionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.EventTransactionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventTransactionPayload>
+        }
+        findMany: {
+          args: Prisma.EventTransactionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventTransactionPayload>[]
+        }
+        create: {
+          args: Prisma.EventTransactionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventTransactionPayload>
+        }
+        createMany: {
+          args: Prisma.EventTransactionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.EventTransactionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventTransactionPayload>[]
+        }
+        delete: {
+          args: Prisma.EventTransactionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventTransactionPayload>
+        }
+        update: {
+          args: Prisma.EventTransactionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventTransactionPayload>
+        }
+        deleteMany: {
+          args: Prisma.EventTransactionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.EventTransactionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.EventTransactionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventTransactionPayload>[]
+        }
+        upsert: {
+          args: Prisma.EventTransactionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventTransactionPayload>
+        }
+        aggregate: {
+          args: Prisma.EventTransactionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateEventTransaction>
+        }
+        groupBy: {
+          args: Prisma.EventTransactionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.EventTransactionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.EventTransactionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.EventTransactionCountAggregateOutputType> | number
+        }
+      }
+    }
+    EventVoucher: {
+      payload: Prisma.$EventVoucherPayload<ExtArgs>
+      fields: Prisma.EventVoucherFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.EventVoucherFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventVoucherPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.EventVoucherFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventVoucherPayload>
+        }
+        findFirst: {
+          args: Prisma.EventVoucherFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventVoucherPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.EventVoucherFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventVoucherPayload>
+        }
+        findMany: {
+          args: Prisma.EventVoucherFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventVoucherPayload>[]
+        }
+        create: {
+          args: Prisma.EventVoucherCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventVoucherPayload>
+        }
+        createMany: {
+          args: Prisma.EventVoucherCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.EventVoucherCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventVoucherPayload>[]
+        }
+        delete: {
+          args: Prisma.EventVoucherDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventVoucherPayload>
+        }
+        update: {
+          args: Prisma.EventVoucherUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventVoucherPayload>
+        }
+        deleteMany: {
+          args: Prisma.EventVoucherDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.EventVoucherUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.EventVoucherUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventVoucherPayload>[]
+        }
+        upsert: {
+          args: Prisma.EventVoucherUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventVoucherPayload>
+        }
+        aggregate: {
+          args: Prisma.EventVoucherAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateEventVoucher>
+        }
+        groupBy: {
+          args: Prisma.EventVoucherGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.EventVoucherGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.EventVoucherCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.EventVoucherCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2062,7 +2362,8 @@ export const MinecraftAccountScalarFieldEnum = {
   playtimeCarrySeconds: 'playtimeCarrySeconds',
   firstSeenAt: 'firstSeenAt',
   lastSeenAt: 'lastSeenAt',
-  leaderboardHidden: 'leaderboardHidden'
+  lbHidden: 'lbHidden',
+  lbBanned: 'lbBanned'
 } as const
 
 export type MinecraftAccountScalarFieldEnum = (typeof MinecraftAccountScalarFieldEnum)[keyof typeof MinecraftAccountScalarFieldEnum]
@@ -2173,6 +2474,7 @@ export const ProductScalarFieldEnum = {
   stockSold: 'stockSold',
   perPlayerLimit: 'perPlayerLimit',
   rankName: 'rankName',
+  eventId: 'eventId',
   sortOrder: 'sortOrder',
   deletedAt: 'deletedAt',
   createdAt: 'createdAt',
@@ -2191,6 +2493,7 @@ export const PurchaseScalarFieldEnum = {
   unitPrice: 'unitPrice',
   source: 'source',
   status: 'status',
+  eventId: 'eventId',
   idempotencyKey: 'idempotencyKey',
   failureReason: 'failureReason',
   createdAt: 'createdAt',
@@ -2307,6 +2610,8 @@ export const RankScalarFieldEnum = {
   name: 'name',
   displayName: 'displayName',
   priority: 'priority',
+  animated: 'animated',
+  lpGroup: 'lpGroup',
   grantCommands: 'grantCommands',
   revokeCommands: 'revokeCommands',
   createdAt: 'createdAt'
@@ -2335,6 +2640,59 @@ export const UploadedImageScalarFieldEnum = {
 } as const
 
 export type UploadedImageScalarFieldEnum = (typeof UploadedImageScalarFieldEnum)[keyof typeof UploadedImageScalarFieldEnum]
+
+
+export const ShopEventScalarFieldEnum = {
+  id: 'id',
+  slug: 'slug',
+  name: 'name',
+  tokenName: 'tokenName',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  enabled: 'enabled',
+  createdAt: 'createdAt'
+} as const
+
+export type ShopEventScalarFieldEnum = (typeof ShopEventScalarFieldEnum)[keyof typeof ShopEventScalarFieldEnum]
+
+
+export const EventBalanceScalarFieldEnum = {
+  mcAccountId: 'mcAccountId',
+  eventId: 'eventId',
+  balance: 'balance',
+  updatedAt: 'updatedAt'
+} as const
+
+export type EventBalanceScalarFieldEnum = (typeof EventBalanceScalarFieldEnum)[keyof typeof EventBalanceScalarFieldEnum]
+
+
+export const EventTransactionScalarFieldEnum = {
+  id: 'id',
+  mcAccountId: 'mcAccountId',
+  eventId: 'eventId',
+  amount: 'amount',
+  balanceAfter: 'balanceAfter',
+  kind: 'kind',
+  reason: 'reason',
+  idempotencyKey: 'idempotencyKey',
+  createdAt: 'createdAt'
+} as const
+
+export type EventTransactionScalarFieldEnum = (typeof EventTransactionScalarFieldEnum)[keyof typeof EventTransactionScalarFieldEnum]
+
+
+export const EventVoucherScalarFieldEnum = {
+  id: 'id',
+  eventId: 'eventId',
+  code: 'code',
+  tokens: 'tokens',
+  createdBy: 'createdBy',
+  createdAt: 'createdAt',
+  redeemedBy: 'redeemedBy',
+  redeemedAt: 'redeemedAt'
+} as const
+
+export type EventVoucherScalarFieldEnum = (typeof EventVoucherScalarFieldEnum)[keyof typeof EventVoucherScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -2772,6 +3130,10 @@ export type GlobalOmitConfig = {
   rank?: Prisma.RankOmit
   accountRank?: Prisma.AccountRankOmit
   uploadedImage?: Prisma.UploadedImageOmit
+  shopEvent?: Prisma.ShopEventOmit
+  eventBalance?: Prisma.EventBalanceOmit
+  eventTransaction?: Prisma.EventTransactionOmit
+  eventVoucher?: Prisma.EventVoucherOmit
 }
 
 /* Types for Logging */

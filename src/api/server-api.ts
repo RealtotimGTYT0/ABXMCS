@@ -10,15 +10,15 @@ import { adminAdjustTokens } from "../services/admin-tokens.ts";
 import { confirmInGame } from "../services/linking.ts";
 import { recordPlaytime } from "../services/playtime.ts";
 import { getVoteConfig, listVoteSites, recordVote } from "../services/votes.ts";
-import { listLeaderboardHidden, setLeaderboardHidden } from "../services/leaderboard-admin.ts";
-import { getAppearance } from "../services/appearance.ts";
-import { addRankCommand, createRank, deleteRank, grantRank, listRanks, ranksOf, revokeRank, setRankCommands, updateRank } from "../services/ranks.ts";
+import { createRank, deleteRank, grantRank, listRanks, ranksOf, revokeRank, setRankCommands, updateRank } from "../services/ranks.ts";
 import { listWebAdmins, setWebAdmin } from "../services/web-admins.ts";
 import { createPurchase } from "../services/purchases.ts";
 import { catalog, findAccountByUsername, findAccountByUuid, history, leaderboard } from "../services/queries.ts";
 import { ackReward, claimRewards } from "../services/rewards.ts";
 import { getEarningConfig, resolveEarningRate } from "../services/settings.ts";
 import { getBalance } from "../services/tokens.ts";
+import { adminChangeEventTokens, createVouchers, deleteEvent, eventBalancesOf, listEvents, parseEventDate, redeemVoucher, saveEvent, setEventEnabled } from "../services/events.ts";
+import { setLeaderboardFlag } from "../services/leaderboard-admin.ts";
 import { stripMiniMessage } from "../lib/minimessage.ts";
 
 /**
@@ -40,7 +40,7 @@ const MAX_BODY_BYTES = 256 * 1024;
 const PREFIX = "/api/server/";
 
 const uuidStr = z.string().min(32).max(40);
-const mcName = z.string().regex(/^[A-Za-z0-9_.+]{3,16}$/, "Invalid Minecraft username");
+const mcName = z.string().regex(/^[A-Za-z0-9_]{3,16}$/, "Invalid Minecraft username");
 const idemKey = z.string().min(8).max(128);
 const isoDate = z.string().max(40).refine((s) => !Number.isNaN(Date.parse(s)), "Invalid date").transform((s) => new Date(s));
 const seconds = z.number().int().min(0).max(10 * 24 * 3600);
@@ -61,6 +61,21 @@ const schemas = {
   }),
   balance: z.object({ mcUuid: uuidStr.optional(), username: mcName.optional() })
     .refine((t) => Boolean(t.mcUuid) !== Boolean(t.username), "Give exactly one of mcUuid or username"),
+  events: z.object({ mcUuid: uuidStr }),
+  redeem: z.object({ mcUuid: uuidStr, code: z.string().min(1).max(64) }),
+  event: z.object({
+    action: z.enum(["create", "update", "enable", "disable", "delete", "list", "voucher", "give"]),
+    slug: z.string().max(32).optional(),
+    name: z.string().max(64).optional(),
+    tokenName: z.string().max(40).optional(),
+    startsAt: z.string().max(40).optional(),
+    endsAt: z.string().max(40).optional(),
+    count: z.number().int().optional(),
+    tokens: z.number().int().optional(),
+    amount: z.number().int().optional(),
+    username: mcName.optional(),
+    actorName: z.string().min(1).max(32),
+  }),
   top: z.object({ limit: z.number().int().min(1).max(50).default(10) }),
   history: z.object({ mcUuid: uuidStr, limit: z.number().int().min(1).max(50).default(10) }),
   confirm: z.object({ mcUuid: uuidStr, username: mcName, onlineMode: z.boolean(), code: z.string().max(64) }),
@@ -75,7 +90,6 @@ const schemas = {
   }),
   vote: z.object({ username: mcName, serviceName: z.string().min(1).max(64), idempotencyKey: idemKey }),
   "vote/info": z.object({}),
-  discord: z.object({}),
   shop: z.object({}),
   purchase: z.object({ mcUuid: uuidStr, productId: z.string().min(32).max(40), idempotencyKey: idemKey }),
   admin: z.object({
@@ -88,23 +102,25 @@ const schemas = {
     actorUuid: uuidStr.optional(),
   }),
   rank: z.object({
-    action: z.enum(["create", "delete", "update", "setcmd", "addcmd", "list", "give", "remove", "info"]),
+    action: z.enum(["create", "delete", "update", "setcmd", "list", "give", "remove", "info"]),
     name: z.string().max(32).optional(),
     displayName: z.string().max(120).optional(),
     priority: z.number().int().optional(),
+    animated: z.boolean().optional(),
+    lpGroup: z.string().max(64).optional(),
     kind: z.enum(["grant", "revoke"]).optional(),
-    commands: z.array(z.string().max(300)).max(20).optional(),
-    username: mcName.optional(),
-    actorName: z.string().min(1).max(32),
-  }),
-  lbadmin: z.object({
-    action: z.enum(["hide", "show", "list"]),
+    commands: z.array(z.string().max(300)).max(10).optional(),
     username: mcName.optional(),
     actorName: z.string().min(1).max(32),
   }),
   webadmin: z.object({
     action: z.enum(["add", "remove", "list"]),
     username: mcName.optional(),
+    actorName: z.string().min(1).max(32),
+  }),
+  lb: z.object({
+    action: z.enum(["hide", "unhide", "ban", "unban"]),
+    username: mcName,
     actorName: z.string().min(1).max(32),
   }),
 } as const;
@@ -131,6 +147,8 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
       linked: user?.status === "ACTIVE",
       balance: await getBalance(c.db, account.id),
       rank: topRank ? stripMiniMessage(topRank.displayName) : "",
+      rankDisplay: topRank?.displayName ?? "",
+      rankAnimated: topRank?.animated ?? false,
       rankId: topRank?.name ?? "",
       playtimeTotalSeconds: account.playtimeTotalSeconds,
       playtimeCarrySeconds: account.playtimeCarrySeconds,
@@ -148,10 +166,6 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
   async "vote/info"(c) {
     const [cfg, sites] = await Promise.all([getVoteConfig(c.db), listVoteSites(c.db)]);
     return { tokens: cfg.tokens, cooldownHours: cfg.cooldownHours, sites };
-  },
-
-  async discord(c) {
-    return { url: (await getAppearance(c.db)).discordUrl };
   },
 
   async playtime(c, b) {
@@ -176,6 +190,49 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
       balance: await getBalance(c.db, account.id), linked: user?.status === "ACTIVE",
       playtimeTotalSeconds: account.playtimeTotalSeconds, playtimeCarrySeconds: account.playtimeCarrySeconds,
     };
+  },
+
+  async events(c, b) {
+    const account = await findAccountByUuid(c.db, normalizeUuid(b.mcUuid));
+    if (!account) return { events: [] };
+    const list = await eventBalancesOf(c.db, account.id);
+    return { events: list.map((e) => ({ ...e, startsAt: e.startsAt.toISOString(), endsAt: e.endsAt.toISOString() })) };
+  },
+
+  async redeem(c, b) {
+    const account = await findAccountByUuid(c.db, normalizeUuid(b.mcUuid));
+    if (!account) throw new AppError("NOT_FOUND", "Player not known yet; rejoin and try again");
+    return redeemVoucher(c.db, { mcAccountId: account.id, code: b.code });
+  },
+
+  async event(c, b) {
+    const actor = { actorLabel: `in-game:${b.actorName}`.slice(0, 64) };
+    const need = (v: string | undefined, what: string) => { if (!v) throw new AppError("VALIDATION", `Missing ${what}`); return v; };
+    const slug = () => need(b.slug, "event id");
+    const view = (e: { slug: string; name: string; tokenName: string; startsAt: Date; endsAt: Date; enabled: boolean }) =>
+      ({ slug: e.slug, name: e.name, tokenName: e.tokenName, startsAt: e.startsAt.toISOString(), endsAt: e.endsAt.toISOString(), enabled: e.enabled });
+    switch (b.action) {
+      case "list": return { events: (await listEvents(c.db)).map((e) => ({ ...view(e), status: e.status, products: e.products, vouchersLeft: e.vouchersLeft })) };
+      case "create": case "update": {
+        const old = b.action === "update" ? await c.db.shopEvent.findUnique({ where: { slug: slug().toLowerCase() } }) : null;
+        const e = await saveEvent(c.db, {
+          slug: slug(), name: b.name, tokenName: b.tokenName,
+          startsAt: b.startsAt ? parseEventDate(b.startsAt, false) : old?.startsAt ?? need(undefined, "start date"),
+          endsAt: b.endsAt ? parseEventDate(b.endsAt, true) : old?.endsAt ?? need(undefined, "end date"),
+        }, actor, { create: b.action === "create" });
+        return view(e);
+      }
+      case "enable": case "disable": return view(await setEventEnabled(c.db, slug(), b.action === "enable", actor));
+      case "delete": await deleteEvent(c.db, slug(), actor); return { deleted: true };
+      case "voucher": return { codes: await createVouchers(c.db, { slug: slug(), count: b.count ?? 1, tokens: b.tokens ?? 1 }, actor) };
+      case "give": {
+        const account = await findAccountByUsername(c.db, need(b.username, "player name"));
+        if (!account) throw new AppError("NOT_FOUND", "That player has never joined the server");
+        const amount = b.amount ?? 0;
+        const r = await adminChangeEventTokens(c.db, { mcAccountId: account.id, slug: slug(), amount, key: `admin-event:${randomUUID()}` }, actor);
+        return { username: account.username, ...r };
+      }
+    }
   },
 
   async top(c, b) { return { rows: await leaderboard(c.db, b.limit) }; },
@@ -212,9 +269,16 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
     const r = await createPurchase(c.db, {
       mcAccountId: account.id, userId: user.id, productId: b.productId, source: "GAME", idempotencyKey: b.idempotencyKey,
     });
+    // Event items are paid with the event's tokens: tell the plugin what to call them and how many are left.
+    let currency = "tokens", eventBalance = -1;
+    if (r.purchase.eventId) {
+      const ev = await c.db.shopEvent.findUnique({ where: { id: r.purchase.eventId }, select: { tokenName: true } });
+      currency = ev?.tokenName ?? "event tokens";
+      eventBalance = (await c.db.eventBalance.findUnique({ where: { mcAccountId_eventId: { mcAccountId: account.id, eventId: r.purchase.eventId } } }))?.balance ?? 0;
+    }
     return {
       purchaseId: r.purchase.id, productName: r.purchase.productName, price: r.purchase.unitPrice,
-      balance: r.balance, replayed: r.replayed,
+      balance: r.balance, replayed: r.replayed, currency, eventBalance,
     };
   },
 
@@ -237,11 +301,10 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
     const subst = (cmds: string[], username: string, mcUuid: string) => cmds.map((x) => x.replaceAll("{player}", username).replaceAll("{uuid}", mcUuid));
     switch (b.action) {
       case "list": return { ranks: await listRanks(c.db) };
-      case "create": { const r = await createRank(c.db, { name: need(b.name, "rank name"), displayName: b.displayName, priority: b.priority }, actor); return { name: r.name, displayName: r.displayName }; }
-      case "update": { const r = await updateRank(c.db, { name: need(b.name, "rank name"), displayName: b.displayName, priority: b.priority }, actor); return { name: r.name, displayName: r.displayName, priority: r.priority }; }
+      case "create": { const r = await createRank(c.db, { name: need(b.name, "rank name"), displayName: b.displayName, priority: b.priority, animated: b.animated, lpGroup: b.lpGroup }, actor); return { name: r.name, displayName: r.displayName }; }
+      case "update": { const r = await updateRank(c.db, { name: need(b.name, "rank name"), displayName: b.displayName, priority: b.priority, animated: b.animated, lpGroup: b.lpGroup }, actor); return { name: r.name, displayName: r.displayName, priority: r.priority, animated: r.animated, lpGroup: r.lpGroup }; }
       case "delete": return deleteRank(c.db, need(b.name, "rank name"), actor);
       case "setcmd": return { commands: await setRankCommands(c.db, { name: need(b.name, "rank name"), kind: b.kind ?? "grant", commands: b.commands ?? [] }, actor) };
-      case "addcmd": return { commands: await addRankCommand(c.db, { name: need(b.name, "rank name"), kind: b.kind ?? "grant", command: need(b.commands?.[0], "command") }, actor) };
       case "info": {
         const account = await findAccountByUsername(c.db, need(b.username, "player name"));
         if (!account) throw new AppError("NOT_FOUND", "That player has never joined the server");
@@ -262,14 +325,6 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
     }
   },
 
-  async lbadmin(c, b) {
-    if (b.action === "list") return { players: await listLeaderboardHidden(c.db) };
-    if (!b.username) throw new AppError("VALIDATION", "Missing player name");
-    const account = await findAccountByUsername(c.db, b.username);
-    if (!account) throw new AppError("NOT_FOUND", "That player has never joined the server");
-    return setLeaderboardHidden(c.db, { mcAccountId: account.id, hidden: b.action === "hide" }, { actorLabel: `in-game:${b.actorName}`.slice(0, 64) });
-  },
-
   async webadmin(c, b) {
     const actor = { actorLabel: `in-game:${b.actorName}`.slice(0, 64) };
     if (b.action === "list") return { admins: await listWebAdmins(c.db) };
@@ -277,6 +332,12 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
     const account = await findAccountByUsername(c.db, b.username);
     if (!account) throw new AppError("NOT_FOUND", "That player has never joined the server");
     return setWebAdmin(c.db, { mcAccountId: account.id, admin: b.action === "add" }, actor);
+  },
+
+  async lb(c, b) {
+    const account = await findAccountByUsername(c.db, b.username);
+    if (!account) throw new AppError("NOT_FOUND", "That player has never joined the server");
+    return setLeaderboardFlag(c.db, { mcAccountId: account.id, action: b.action }, { actorLabel: `in-game:${b.actorName}`.slice(0, 64) });
   },
 };
 

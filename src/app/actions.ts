@@ -15,9 +15,9 @@ import { findAccountByUsername } from "../services/queries.ts";
 import { revalidatePath } from "next/cache";
 import { ALL_THEMES, isAnimated, setAppearance } from "../services/appearance.ts";
 import { deleteCategory, deleteProduct, saveCategory, saveProduct } from "../services/catalog-admin.ts";
+import { createVouchers, deleteEvent, parseEventDate, redeemVoucher, saveEvent, setEventEnabled } from "../services/events.ts";
+import { createRank, deleteRank, updateRank } from "../services/ranks.ts";
 import { saveImage } from "../services/images.ts";
-import { setLeaderboardHidden } from "../services/leaderboard-admin.ts";
-import { createRank, setRankCommands, updateRank } from "../services/ranks.ts";
 import { parseVoteSites, replaceVoteSites, setVoteConfig } from "../services/votes.ts";
 import { clearSessionCookies, clientContext, currentAuth, FLASH_COOKIE, guard, safeMessage, setSessionCookies } from "../web/session.ts";
 
@@ -79,7 +79,7 @@ export async function buyAction(form: FormData) {
     if (key.length < 8 || key.length > 128) throw new AppError("VALIDATION", "Please reload the page and try again");
     // Only the product id and the idempotency key come from the browser. Price and commands come from the database.
     const r = await createPurchase(db, { mcAccountId: account.id, userId: ctx.user.id, productId: str(form, "productId"), source: "WEB", idempotencyKey: `web-${key}` });
-    message = r.replayed ? "That purchase was already completed." : `Bought ${r.purchase.productName}. It will be delivered next time you are online. Balance: ${r.balance}`;
+    message = r.replayed ? "That purchase was already completed." : `Bought ${r.purchase.productName}. It will be delivered next time you are online.${r.purchase.eventId ? "" : ` Balance: ${r.balance}`}`;
   } catch (e) { return fail("/shop", e); }
   redirect(`/shop?ok=${encodeURIComponent(message)}`);
 }
@@ -180,7 +180,7 @@ export async function saveProductAction(form: FormData) {
     const ctx = requireAdmin(await guard(form));
     await saveProduct(getPrisma(), {
       id: str(form, "id") || undefined, categoryId: str(form, "categoryId"), name: str(form, "name"), description: str(form, "description"),
-      imageUrl: await pictureFrom(form, "imageFile", "imageUrl", ctx), rankName: str(form, "rankName"), price: str(form, "price"), type: str(form, "type") || "ITEM", iconMaterial: str(form, "iconMaterial"),
+      imageUrl: await pictureFrom(form, "imageFile", "imageUrl", ctx), rankName: str(form, "rankName"), eventSlug: str(form, "eventSlug"), price: str(form, "price"), type: str(form, "type") || "ITEM", iconMaterial: str(form, "iconMaterial"),
       lore: str(form, "lore"), commands: str(form, "commands"), stockLimit: str(form, "stockLimit"), perPlayerLimit: str(form, "perPlayerLimit"),
       sortOrder: str(form, "sortOrder") || "0", enabled: form.get("enabled") === "on",
     }, actorOf(ctx));
@@ -203,8 +203,7 @@ export async function saveAppearanceAction(form: FormData) {
   let msg = "";
   try {
     const ctx = requireAdmin(await guard(form));
-    await setAppearance(getPrisma(), { siteName: str(form, "siteName"), logoUrl: await pictureFrom(form, "logoFile", "logoUrl", ctx), backgroundUrl: await pictureFrom(form, "backgroundFile", "backgroundUrl", ctx), defaultTheme: str(form, "defaultTheme"),
-      faviconUrl: await pictureFrom(form, "faviconFile", "faviconUrl", ctx), discordUrl: str(form, "discordUrl") }, actorOf(ctx));
+    await setAppearance(getPrisma(), { siteName: str(form, "siteName"), logoUrl: await pictureFrom(form, "logoFile", "logoUrl", ctx), backgroundUrl: await pictureFrom(form, "backgroundFile", "backgroundUrl", ctx), defaultTheme: str(form, "defaultTheme") }, actorOf(ctx));
     revalidatePath("/", "layout");
     msg = "Appearance saved";
   } catch (e) { return back("/admin/appearance", { e: safeMessage(e) }); }
@@ -215,30 +214,81 @@ export async function saveRankAction(form: FormData) {
   let msg = "";
   try {
     const ctx = requireAdmin(await guard(form));
+    const name = str(form, "name").toLowerCase();
+    const priority = Number.parseInt(str(form, "priority") || "0", 10);
+    if (!Number.isInteger(priority)) throw new Error("Priority must be a whole number");
+    const data = { name, displayName: str(form, "displayName") || name, priority, animated: form.get("animated") === "on", lpGroup: str(form, "lpGroup") };
     const db = getPrisma();
-    const name = str(form, "name");
-    const priority = Number(str(form, "priority") || "0");
-    if (form.get("isNew") === "1") await createRank(db, { name, displayName: str(form, "displayName") || undefined, priority }, actorOf(ctx));
-    else await updateRank(db, { name, displayName: str(form, "displayName"), priority }, actorOf(ctx));
-    // One command per line: a rank can run as many as you like (up to 20) when it is given or removed.
-    await setRankCommands(db, { name, kind: "grant", commands: str(form, "grantCommands").split(/\r?\n/) }, actorOf(ctx));
-    await setRankCommands(db, { name, kind: "revoke", commands: str(form, "revokeCommands").split(/\r?\n/) }, actorOf(ctx));
-    msg = `Rank ${name.trim().toLowerCase()} saved`;
+    if (form.get("isNew") === "1") { await createRank(db, data, actorOf(ctx)); msg = `Rank ${name} created`; }
+    else { await updateRank(db, data, actorOf(ctx)); msg = `Rank ${name} saved`; }
   } catch (e) { return back("/admin/ranks", { e: safeMessage(e) }); }
   back("/admin/ranks", { ok: msg });
 }
 
-export async function adminLeaderboardAction(form: FormData) {
-  let message = "";
+export async function deleteRankAction(form: FormData) {
+  let msg = "";
   try {
     const ctx = requireAdmin(await guard(form));
+    const name = str(form, "name");
+    const r = await deleteRank(getPrisma(), name, actorOf(ctx));
+    msg = `Rank ${name} deleted` + (r.holders ? ` (${r.holders} player(s) had it; their in-game permissions are not changed)` : "");
+  } catch (e) { return back("/admin/ranks", { e: safeMessage(e) }); }
+  back("/admin/ranks", { ok: msg });
+}
+
+export async function redeemVoucherAction(form: FormData) {
+  let msg = "";
+  try {
+    const ctx = requireLinked(await guard(form));
     const db = getPrisma();
-    const hide = str(form, "action") !== "show";
-    const account = await findAccountByUsername(db, str(form, "username").trim());
-    if (!account) throw new AppError("NOT_FOUND", "That player has never joined the server");
-    const r = await setLeaderboardHidden(db, { mcAccountId: account.id, hidden: hide }, actorOf(ctx));
-    message = r.changed ? `${r.username} is now ${hide ? "disqualified and hidden from" : "allowed back on"} the leaderboard` : `${r.username} was already ${hide ? "disqualified" : "on the leaderboard"}`;
-    revalidatePath("/");
-  } catch (e) { return fail("/admin", e); }
-  redirect(`/admin?ok=${encodeURIComponent(message)}`);
+    const account = await db.minecraftAccount.findUnique({ where: { userId: ctx.user.id } });
+    if (!account) throw new AppError("ACCOUNT_NOT_LINKED", "Link your Minecraft account first");
+    const r = await redeemVoucher(db, { mcAccountId: account.id, code: str(form, "code") });
+    msg = `+${r.tokens} ${r.tokenName}! You now have ${r.balance}. Spend them in the Shop while ${r.eventName} lasts.`;
+  } catch (e) { return fail("/events", e); }
+  redirect(`/events?ok=${encodeURIComponent(msg)}`);
+}
+
+export async function saveEventAction(form: FormData) {
+  let msg = "";
+  try {
+    const ctx = requireAdmin(await guard(form));
+    const slug = str(form, "slug").toLowerCase();
+    await saveEvent(getPrisma(), { slug, name: str(form, "name") || undefined, tokenName: str(form, "tokenName") || undefined,
+      startsAt: parseEventDate(str(form, "startsAt"), false), endsAt: parseEventDate(str(form, "endsAt"), true), enabled: form.get("enabled") === "on" },
+      actorOf(ctx), { create: form.get("isNew") === "1" });
+    msg = `Event ${slug} saved`;
+  } catch (e) { return back("/admin/events", { e: safeMessage(e) }); }
+  back("/admin/events", { ok: msg });
+}
+
+export async function deleteEventAction(form: FormData) {
+  let msg = "";
+  try {
+    const ctx = requireAdmin(await guard(form));
+    await deleteEvent(getPrisma(), str(form, "slug"), actorOf(ctx));
+    msg = "Event deleted";
+  } catch (e) { return back("/admin/events", { e: safeMessage(e) }); }
+  back("/admin/events", { ok: msg });
+}
+
+export async function makeVouchersAction(form: FormData) {
+  let msg = "";
+  try {
+    const ctx = requireAdmin(await guard(form));
+    const codes = await createVouchers(getPrisma(), { slug: str(form, "slug"), count: Number.parseInt(str(form, "count") || "1", 10), tokens: Number.parseInt(str(form, "tokens") || "1", 10) }, actorOf(ctx));
+    msg = `Made ${codes.length} voucher code(s). They are listed under the event below.`;
+  } catch (e) { return back("/admin/events", { e: safeMessage(e) }); }
+  back("/admin/events", { ok: msg });
+}
+
+export async function toggleEventAction(form: FormData) {
+  let msg = "";
+  try {
+    const ctx = requireAdmin(await guard(form));
+    const on = str(form, "enabled") === "1";
+    await setEventEnabled(getPrisma(), str(form, "slug"), on, actorOf(ctx));
+    msg = on ? "Event switched on" : "Event switched off";
+  } catch (e) { return back("/admin/events", { e: safeMessage(e) }); }
+  back("/admin/events", { ok: msg });
 }

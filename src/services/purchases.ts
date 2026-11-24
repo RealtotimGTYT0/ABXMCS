@@ -1,7 +1,9 @@
 import type { Db, Tx } from "../lib/db.ts";
+import { grantCommandsOf } from "./ranks.ts";
 import { isUniqueViolation } from "../lib/db.ts";
 import { AppError } from "../lib/errors.ts";
 import { applyLocked, lockBalance } from "./tokens.ts";
+import { applyEventLocked, isEventActive, lockEventBalance } from "./events.ts";
 import type { Purchase, PurchaseSource, RewardQueue } from "../generated/prisma/client.ts";
 
 export interface PurchaseRequest {
@@ -27,6 +29,7 @@ interface ClaimedProduct {
   price: number;
   commands: string[];
   rankName: string | null;
+  eventId: string | null;
 }
 
 /**
@@ -78,12 +81,19 @@ export async function createPurchase(db: Db, req: PurchaseRequest): Promise<Purc
         if (!rank) throw new AppError("PRODUCT_UNAVAILABLE", "This product is not available");
         const has = await tx.accountRank.findUnique({ where: { mcAccountId_rankId: { mcAccountId: req.mcAccountId, rankId: rank.id } } });
         if (has) throw new AppError("LIMIT_REACHED", "You already have this rank");
-        rankCommands = rank.grantCommands;
+        rankCommands = grantCommandsOf(rank);
         rankId = rank.id;
+      }
+
+      // An event item: only while its event runs, and paid with that event's tokens instead of normal tokens.
+      if (product.eventId) {
+        const ev = await tx.shopEvent.findUnique({ where: { id: product.eventId } });
+        if (!ev || !isEventActive(ev)) throw new AppError("PRODUCT_UNAVAILABLE", "This event item is not on sale right now");
       }
 
       const purchase = await tx.purchase.create({
         data: {
+          eventId: product.eventId,
           mcAccountId: req.mcAccountId,
           userId: req.userId ?? null,
           productId: product.id,
@@ -94,19 +104,28 @@ export async function createPurchase(db: Db, req: PurchaseRequest): Promise<Purc
         },
       });
 
-      const debit = await applyLocked(
-        tx,
-        {
-          mcAccountId: req.mcAccountId,
-          amount: 0 - product.price,
-          type: "PURCHASE",
-          idempotencyKey: `purchase:${purchase.id}`,
-          reason: `Bought ${product.name}`,
-          purchaseId: purchase.id,
-          actorUserId: req.userId,
-        },
-        balance,
-      );
+      let newBalance = balance;
+      if (product.eventId) {
+        const cur = await lockEventBalance(tx, req.mcAccountId, product.eventId);
+        if (product.price > 0) {
+          await applyEventLocked(tx, { mcAccountId: req.mcAccountId, eventId: product.eventId, amount: 0 - product.price, kind: "PURCHASE", reason: `Bought ${product.name}`, key: `purchase:${purchase.id}` }, cur);
+        }
+      } else {
+        const debit = await applyLocked(
+          tx,
+          {
+            mcAccountId: req.mcAccountId,
+            amount: 0 - product.price,
+            type: "PURCHASE",
+            idempotencyKey: `purchase:${purchase.id}`,
+            reason: `Bought ${product.name}`,
+            purchaseId: purchase.id,
+            actorUserId: req.userId,
+          },
+          balance,
+        );
+        newBalance = debit.balance;
+      }
 
       if (rankId) {
         await tx.accountRank.create({ data: { mcAccountId: req.mcAccountId, rankId, grantedBy: `shop:${purchase.id}` } });
@@ -114,7 +133,7 @@ export async function createPurchase(db: Db, req: PurchaseRequest): Promise<Purc
       const reward = await tx.rewardQueue.create({
         data: { purchaseId: purchase.id, mcAccountId: req.mcAccountId, commands: [...product.commands, ...rankCommands] },
       });
-      return { purchase, reward, replayed: false, balance: debit.balance };
+      return { purchase, reward, replayed: false, balance: newBalance };
     });
   } catch (e) {
     // Same key used by a different account at the same moment.
@@ -140,7 +159,7 @@ async function reserveProduct(tx: Tx, productId: string): Promise<ClaimedProduct
        AND (cardinality(p.commands) > 0 OR p.rank_name IS NOT NULL)
        AND EXISTS (SELECT 1 FROM categories c WHERE c.id = p.category_id AND c.enabled)
        AND (p.stock_limit IS NULL OR p.stock_sold < p.stock_limit)
-    RETURNING p.id, p.name, p.price, p.commands, p.rank_name AS "rankName"`;
+    RETURNING p.id, p.name, p.price, p.commands, p.rank_name AS "rankName", p.event_id AS "eventId"`;
   const row = rows[0];
   if (row) return row;
 
@@ -196,6 +215,16 @@ export async function cancelPurchase(
       where: { id: fresh.id },
       data: { status: "CANCELLED", cancelledAt: now, failureReason: p.reason?.slice(0, 255) ?? null },
     });
+    if (fresh.eventId) {
+      // Paid with event tokens: they go back as event tokens (even if the event has ended meanwhile).
+      const cur = await lockEventBalance(tx, fresh.mcAccountId, fresh.eventId);
+      if (fresh.unitPrice > 0) await applyEventLocked(tx, { mcAccountId: fresh.mcAccountId, eventId: fresh.eventId, amount: fresh.unitPrice, kind: "REFUND", reason: `Refund: ${fresh.productName}`, key: `refund:${fresh.id}` }, cur);
+      await tx.accountRank.deleteMany({ where: { mcAccountId: fresh.mcAccountId, grantedBy: `shop:${fresh.id}` } });
+      if (fresh.productId) {
+        await tx.$executeRaw`UPDATE products SET stock_sold = GREATEST(stock_sold - 1, 0), updated_at = now() WHERE id = ${fresh.productId}::uuid`;
+      }
+      return { cancelled: true, refunded: fresh.unitPrice };
+    }
     const refund = await applyLocked(
       tx,
       {

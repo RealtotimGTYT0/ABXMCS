@@ -71,7 +71,11 @@ export const ModelName = {
   VoteRecord: 'VoteRecord',
   Rank: 'Rank',
   AccountRank: 'AccountRank',
-  UploadedImage: 'UploadedImage'
+  UploadedImage: 'UploadedImage',
+  ShopEvent: 'ShopEvent',
+  EventBalance: 'EventBalance',
+  EventTransaction: 'EventTransaction',
+  EventVoucher: 'EventVoucher'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -122,7 +126,8 @@ export const MinecraftAccountScalarFieldEnum = {
   playtimeCarrySeconds: 'playtimeCarrySeconds',
   firstSeenAt: 'firstSeenAt',
   lastSeenAt: 'lastSeenAt',
-  leaderboardHidden: 'leaderboardHidden'
+  lbHidden: 'lbHidden',
+  lbBanned: 'lbBanned'
 } as const
 
 export type MinecraftAccountScalarFieldEnum = (typeof MinecraftAccountScalarFieldEnum)[keyof typeof MinecraftAccountScalarFieldEnum]
@@ -233,6 +238,7 @@ export const ProductScalarFieldEnum = {
   stockSold: 'stockSold',
   perPlayerLimit: 'perPlayerLimit',
   rankName: 'rankName',
+  eventId: 'eventId',
   sortOrder: 'sortOrder',
   deletedAt: 'deletedAt',
   createdAt: 'createdAt',
@@ -251,6 +257,7 @@ export const PurchaseScalarFieldEnum = {
   unitPrice: 'unitPrice',
   source: 'source',
   status: 'status',
+  eventId: 'eventId',
   idempotencyKey: 'idempotencyKey',
   failureReason: 'failureReason',
   createdAt: 'createdAt',
@@ -367,6 +374,8 @@ export const RankScalarFieldEnum = {
   name: 'name',
   displayName: 'displayName',
   priority: 'priority',
+  animated: 'animated',
+  lpGroup: 'lpGroup',
   grantCommands: 'grantCommands',
   revokeCommands: 'revokeCommands',
   createdAt: 'createdAt'
@@ -395,6 +404,59 @@ export const UploadedImageScalarFieldEnum = {
 } as const
 
 export type UploadedImageScalarFieldEnum = (typeof UploadedImageScalarFieldEnum)[keyof typeof UploadedImageScalarFieldEnum]
+
+
+export const ShopEventScalarFieldEnum = {
+  id: 'id',
+  slug: 'slug',
+  name: 'name',
+  tokenName: 'tokenName',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  enabled: 'enabled',
+  createdAt: 'createdAt'
+} as const
+
+export type ShopEventScalarFieldEnum = (typeof ShopEventScalarFieldEnum)[keyof typeof ShopEventScalarFieldEnum]
+
+
+export const EventBalanceScalarFieldEnum = {
+  mcAccountId: 'mcAccountId',
+  eventId: 'eventId',
+  balance: 'balance',
+  updatedAt: 'updatedAt'
+} as const
+
+export type EventBalanceScalarFieldEnum = (typeof EventBalanceScalarFieldEnum)[keyof typeof EventBalanceScalarFieldEnum]
+
+
+export const EventTransactionScalarFieldEnum = {
+  id: 'id',
+  mcAccountId: 'mcAccountId',
+  eventId: 'eventId',
+  amount: 'amount',
+  balanceAfter: 'balanceAfter',
+  kind: 'kind',
+  reason: 'reason',
+  idempotencyKey: 'idempotencyKey',
+  createdAt: 'createdAt'
+} as const
+
+export type EventTransactionScalarFieldEnum = (typeof EventTransactionScalarFieldEnum)[keyof typeof EventTransactionScalarFieldEnum]
+
+
+export const EventVoucherScalarFieldEnum = {
+  id: 'id',
+  eventId: 'eventId',
+  code: 'code',
+  tokens: 'tokens',
+  createdBy: 'createdBy',
+  createdAt: 'createdAt',
+  redeemedBy: 'redeemedBy',
+  redeemedAt: 'redeemedAt'
+} as const
+
+export type EventVoucherScalarFieldEnum = (typeof EventVoucherScalarFieldEnum)[keyof typeof EventVoucherScalarFieldEnum]
 
 
 export const SortOrder = {

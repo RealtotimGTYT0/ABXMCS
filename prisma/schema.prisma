@@ -135,8 +135,9 @@ model MinecraftAccount {
   playtimeCarrySeconds Int          @default(0) @map("playtime_carry_seconds")
   firstSeenAt          DateTime     @default(now()) @map("first_seen_at") @db.Timestamptz(3)
   lastSeenAt           DateTime     @default(now()) @map("last_seen_at") @db.Timestamptz(3)
-  // Disqualified players never show on the leaderboard (they still earn and spend tokens normally).
-  leaderboardHidden    Boolean      @default(false) @map("leaderboard_hidden")
+  // Leaderboard moderation: hidden = left off lists unless asked for; banned = cheater/abuse, shown only if asked for (and marked).
+  lbHidden             Boolean      @default(false) @map("lb_hidden")
+  lbBanned             Boolean      @default(false) @map("lb_banned")
 
   user            User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
   balance         TokenBalance?
@@ -284,6 +285,8 @@ model Product {
   perPlayerLimit Int?        @map("per_player_limit")
   // When set, buying this also gives the player this rank (its grant commands run on delivery).
   rankName       String?     @map("rank_name") @db.VarChar(32)
+  // When set, this is an event item: priced in that event's tokens and only on sale while the event runs.
+  eventId        String?     @map("event_id") @db.Uuid
   sortOrder      Int         @default(0) @map("sort_order")
   // Soft delete keeps purchase history intact.
   deletedAt      DateTime?   @map("deleted_at") @db.Timestamptz(3)
@@ -291,6 +294,7 @@ model Product {
   updatedAt      DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   category  Category   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  event     ShopEvent? @relation(fields: [eventId], references: [id], onDelete: SetNull)
   purchases Purchase[]
 
   @@index([categoryId, sortOrder])
@@ -307,6 +311,8 @@ model Purchase {
   unitPrice      Int            @map("unit_price")
   source         PurchaseSource
   status         PurchaseStatus @default(PENDING_DELIVERY)
+  // Set when this was paid with event tokens (unitPrice is then in that event's tokens).
+  eventId        String?        @map("event_id") @db.Uuid
   idempotencyKey String         @unique @map("idempotency_key") @db.VarChar(128)
   failureReason  String?        @map("failure_reason") @db.VarChar(255)
   createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -455,6 +461,10 @@ model Rank {
   displayName    String   @map("display_name") @db.VarChar(120)
   // Higher = shown first when a player has several ranks.
   priority       Int      @default(0)
+  // true = the colours move (website: slow colour cycle; in game: the %tokenstore_rank_colored% placeholder changes every moment).
+  animated       Boolean  @default(false)
+  // LuckPerms group linked to this rank. Giving/removing the rank also runs "lp user {uuid} parent add|remove <group>".
+  lpGroup        String?  @map("lp_group") @db.VarChar(64)
   grantCommands  String[] @map("grant_commands")
   revokeCommands String[] @map("revoke_commands")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -488,4 +498,72 @@ model UploadedImage {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("uploaded_images")
+}
+
+/// A time-limited event (Halloween, Christmas, Easter...) with its own kind of token.
+model ShopEvent {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  // Short lowercase id used in commands, e.g. "halloween".
+  slug      String   @unique @db.VarChar(32)
+  name      String   @db.VarChar(64)
+  // What the event's tokens are called, e.g. "Pumpkin Tokens".
+  tokenName String   @map("token_name") @db.VarChar(40)
+  startsAt  DateTime @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime @map("ends_at") @db.Timestamptz(3)
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  products     Product[]
+  balances     EventBalance[]
+  transactions EventTransaction[]
+  vouchers     EventVoucher[]
+
+  @@map("shop_events")
+}
+
+model EventBalance {
+  mcAccountId String   @map("mc_account_id") @db.Uuid
+  eventId     String   @map("event_id") @db.Uuid
+  balance     Int      @default(0)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  event ShopEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@id([mcAccountId, eventId])
+  @@map("event_balances")
+}
+
+model EventTransaction {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  mcAccountId    String   @map("mc_account_id") @db.Uuid
+  eventId        String   @map("event_id") @db.Uuid
+  amount         Int
+  balanceAfter   Int      @map("balance_after")
+  // VOUCHER, PURCHASE, REFUND or ADMIN
+  kind           String   @db.VarChar(16)
+  reason         String?  @db.VarChar(255)
+  idempotencyKey String   @unique @map("idempotency_key") @db.VarChar(128)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  event ShopEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([mcAccountId, eventId, createdAt(sort: Desc)])
+  @@map("event_transactions")
+}
+
+/// A single-use code worth some event tokens: hidden in chests, crates or quests, or handed out as a paper item.
+model EventVoucher {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId    String    @map("event_id") @db.Uuid
+  code       String    @unique @db.VarChar(40)
+  tokens     Int
+  createdBy  String?   @map("created_by") @db.VarChar(64)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  redeemedBy String?   @map("redeemed_by") @db.Uuid
+  redeemedAt DateTime? @map("redeemed_at") @db.Timestamptz(3)
+
+  event ShopEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, redeemedAt])
+  @@map("event_vouchers")
 }

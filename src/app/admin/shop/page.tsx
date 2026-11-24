@@ -26,6 +26,7 @@ function ProductForm({ csrf, categoryId, p }: { csrf: string; categoryId: string
         <input name="imageFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="input" />
         <input name="imageUrl" defaultValue={p?.imageUrl ?? ""} className="input mt-2" placeholder="https://i.imgur.com/example.png (empty = no picture)" /></div>
       <div className="sm:col-span-2"><label className="label">Rank given when bought (optional, the rank id like vip; set Type to RANK)</label><input name="rankName" defaultValue={p?.rankName ?? ""} className="input" placeholder="vip" maxLength={32} /></div>
+      <div className="sm:col-span-2"><label className="label">Event id (optional, like halloween). The price is then in that event's tokens and the item is only on sale while the event runs.</label><input name="eventSlug" defaultValue={p?.event?.slug ?? ""} className="input" placeholder="halloween" maxLength={32} /></div>
       <div className="sm:col-span-2"><label className="label">In-game description lines (one per line, colors allowed)</label><textarea name="lore" rows={3} defaultValue={(p?.lore ?? []).join("\n")} className="input font-mono" /></div>
       <div className="sm:col-span-2"><label className="label">What the server runs when it is bought (one command per line, no slash). Use {"{player}"} for the buyer.</label>
         <textarea name="commands" rows={3} defaultValue={(p?.commands ?? []).join("\n")} className="input font-mono" placeholder="give {player} diamond 5" /></div>

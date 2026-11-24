@@ -122,3 +122,23 @@ export type AccountRank = Prisma.AccountRankModel
  * Pictures uploaded by admins (product, logo, background). Stored in the database because the website host has no permanent disk.
  */
 export type UploadedImage = Prisma.UploadedImageModel
+/**
+ * Model ShopEvent
+ * A time-limited event (Halloween, Christmas, Easter...) with its own kind of token.
+ */
+export type ShopEvent = Prisma.ShopEventModel
+/**
+ * Model EventBalance
+ * 
+ */
+export type EventBalance = Prisma.EventBalanceModel
+/**
+ * Model EventTransaction
+ * 
+ */
+export type EventTransaction = Prisma.EventTransactionModel
+/**
+ * Model EventVoucher
+ * A single-use code worth some event tokens: hidden in chests, crates or quests, or handed out as a paper item.
+ */
+export type EventVoucher = Prisma.EventVoucherModel
