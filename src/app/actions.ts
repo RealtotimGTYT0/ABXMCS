@@ -1,5 +1,7 @@
 "use server";
 
+import { setSetting } from "../services/settings.ts";
+import { LB_LINKED_ONLY_KEY } from "../services/queries.ts";
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -14,6 +16,10 @@ import { setEarningFromAdmin, validateRate } from "../services/settings.ts";
 import { findAccountByUsername } from "../services/queries.ts";
 import { revalidatePath } from "next/cache";
 import { ALL_THEMES, isAnimated, setAppearance } from "../services/appearance.ts";
+import { setShopStatus } from "../services/shop-status.ts";
+import { flashUrl } from "../lib/flash.ts";
+import { applyTemplate } from "../services/templates.ts";
+import { COLOR_KEYS, deleteCustomTheme, listCustomThemes, mineCookie, parseMine, saveCustomTheme } from "../services/themes.ts";
 import { deleteCategory, deleteProduct, saveCategory, saveProduct } from "../services/catalog-admin.ts";
 import { createVouchers, deleteEvent, parseEventDate, redeemVoucher, saveEvent, setEventEnabled } from "../services/events.ts";
 import { createRank, deleteRank, updateRank } from "../services/ranks.ts";
@@ -21,7 +27,7 @@ import { saveImage } from "../services/images.ts";
 import { parseVoteSites, replaceVoteSites, setVoteConfig } from "../services/votes.ts";
 import { clearSessionCookies, clientContext, currentAuth, FLASH_COOKIE, guard, safeMessage, setSessionCookies } from "../web/session.ts";
 
-const fail = (to: string, e: unknown): never => redirect(`${to}?e=${encodeURIComponent(safeMessage(e))}`);
+const fail = (to: string, e: unknown): never => redirect(flashUrl(to, "e", safeMessage(e)));
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 
 async function flashCode(code: string) {
@@ -81,7 +87,7 @@ export async function buyAction(form: FormData) {
     const r = await createPurchase(db, { mcAccountId: account.id, userId: ctx.user.id, productId: str(form, "productId"), source: "WEB", idempotencyKey: `web-${key}` });
     message = r.replayed ? "That purchase was already completed." : `Bought ${r.purchase.productName}. It will be delivered next time you are online.${r.purchase.eventId ? "" : ` Balance: ${r.balance}`}`;
   } catch (e) { return fail("/shop", e); }
-  redirect(`/shop?ok=${encodeURIComponent(message)}`);
+  redirect(flashUrl("/shop", "ok", message));
 }
 
 export async function adminAdjustAction(form: FormData) {
@@ -100,7 +106,7 @@ export async function adminAdjustAction(form: FormData) {
     });
     message = `${account.username}: new balance ${r.balance}`;
   } catch (e) { return fail("/admin", e); }
-  redirect(`/admin?ok=${encodeURIComponent(message)}`);
+  redirect(flashUrl("/admin", "ok", message));
 }
 
 export async function adminRateAction(form: FormData) {
@@ -114,7 +120,7 @@ export async function adminRateAction(form: FormData) {
     await setEarningFromAdmin(getPrisma(), { secondsPerToken: seconds, source: "admin" });
     message = `Earning rate set: 1 token per ${minutes} minutes`;
   } catch (e) { return fail("/admin", e); }
-  redirect(`/admin?ok=${encodeURIComponent(message)}`);
+  redirect(flashUrl("/admin", "ok", message));
 }
 
 export async function adminVoteAction(form: FormData) {
@@ -127,17 +133,79 @@ export async function adminVoteAction(form: FormData) {
     await replaceVoteSites(db, sites);
     message = `Voting saved: ${sites.length} site(s)`;
   } catch (e) { return fail("/admin", e); }
-  redirect(`/admin?ok=${encodeURIComponent(message)}`);
+  redirect(flashUrl("/admin", "ok", message));
+}
+
+export async function leaderboardLinkedOnlyAction(form: FormData) {
+  let message = "";
+  try {
+    requireAdmin(await guard(form));
+    const on = str(form, "linkedOnly") === "1";
+    await setSetting(getPrisma(), LB_LINKED_ONLY_KEY, on ? "1" : "0");
+    message = on ? "Leaderboard now lists only players with a website account" : "Leaderboard lists every player again";
+  } catch (e) { return fail("/admin", e); }
+  redirect(flashUrl("/admin", "ok", message));
 }
 
 // ------------------------------------------------------------------ theme
+const themeCookie = (v: string, maxAge = 60 * 60 * 24 * 365) => ({ value: v, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge });
+
 export async function setThemeAction(form: FormData) {
   const theme = str(form, "theme");
   const ctx = await currentAuth();
+  const jar = await cookies();
   // Animated themes are admin-only. Enforced here (and again when rendering), so a crafted request gets nothing.
-  if (!ALL_THEMES.includes(theme) || (isAnimated(theme) && ctx?.user.role !== "ADMIN")) return;
-  (await cookies()).set("ts_theme", theme, { sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 365 });
+  let ok = false;
+  if (ALL_THEMES.includes(theme)) ok = !isAnimated(theme) || ctx?.user.role === "ADMIN";
+  else if (theme === "mine") ok = parseMine(jar.get("ts_mine")?.value) !== null;
+  else { const c = (await listCustomThemes(getPrisma()).catch(() => [])).find((t) => t.id === theme); ok = !!c && (c.fx === "none" || ctx?.user.role === "ADMIN"); }
+  if (!ok) return;
+  jar.set("ts_theme", theme, themeCookie(theme));
   revalidatePath("/", "layout");
+}
+
+/** Every visitor can make one colours-only theme of their own (kept in their browser, no animation, always readable). */
+export async function setMyThemeAction(form: FormData) {
+  const value = mineCookie(Object.fromEntries(COLOR_KEYS.map((k) => [k, str(form, k)])));
+  if (!value) return;
+  const jar = await cookies();
+  jar.set("ts_mine", value, themeCookie(value));
+  jar.set("ts_theme", "mine", themeCookie("mine"));
+  revalidatePath("/", "layout");
+}
+
+export async function applyTemplateAction(form: FormData) {
+  let msg = "";
+  try {
+    const ctx = requireAdmin(await guard(form));
+    const t = await applyTemplate(getPrisma(), str(form, "template"), str(form, "branding") === "1", { actorUserId: ctx.user.id, actorLabel: `web:${ctx.user.minecraftUsername}` });
+    msg = `Template "${t.label}" is on`;
+  } catch (e) { return fail("/admin/appearance", e); }
+  revalidatePath("/", "layout");
+  redirect(flashUrl("/admin/appearance", "ok", msg));
+}
+
+export async function saveThemeAction(form: FormData) {
+  let msg = "";
+  try {
+    const ctx = requireAdmin(await guard(form));
+    const t = await saveCustomTheme(getPrisma(), {
+      slug: str(form, "slug"), name: str(form, "name"), colors: Object.fromEntries(COLOR_KEYS.map((k) => [k, str(form, k)])),
+      fx: str(form, "fx") || "none", fx1: str(form, "fx1"), fx2: str(form, "fx2"),
+    }, { actorUserId: ctx.user.id, actorLabel: `web:${ctx.user.minecraftUsername}` });
+    msg = `Theme "${t.name}" saved`;
+  } catch (e) { return fail("/admin/themes", e); }
+  revalidatePath("/", "layout");
+  redirect(flashUrl("/admin/themes", "ok", msg));
+}
+
+export async function deleteThemeAction(form: FormData) {
+  try {
+    const ctx = requireAdmin(await guard(form));
+    await deleteCustomTheme(getPrisma(), str(form, "id"), { actorUserId: ctx.user.id, actorLabel: `web:${ctx.user.minecraftUsername}` });
+  } catch (e) { return fail("/admin/themes", e); }
+  revalidatePath("/", "layout");
+  redirect(flashUrl("/admin/themes", "ok", "Theme deleted"));
 }
 
 // ------------------------------------------------------------------ shop editor
@@ -151,7 +219,18 @@ async function pictureFrom(form: FormData, fileKey: string, linkKey: string, ctx
   }
   return str(form, linkKey);
 }
-const back = (to: string, m: { ok?: string; e?: string }) => redirect(`${to}?${m.e ? "e" : "ok"}=${encodeURIComponent(m.e ?? m.ok ?? "")}`);
+const back = (to: string, m: { ok?: string; e?: string }) => redirect(flashUrl(to, m.e ? "e" : "ok", m.e ?? m.ok ?? ""));
+
+export async function saveShopStatusAction(form: FormData) {
+  let msg = "";
+  try {
+    const ctx = requireAdmin(await guard(form));
+    const st = await setShopStatus(getPrisma(), { closed: str(form, "closed") === "1", message: str(form, "message") }, actorOf(ctx));
+    msg = st.closed ? "Shop is now CLOSED" : "Shop is now open";
+  } catch (e) { return back("/admin/shop", { e: safeMessage(e) }); }
+  revalidatePath("/shop");
+  back("/admin/shop", { ok: msg });
+}
 
 export async function saveCategoryAction(form: FormData) {
   let msg = "";
@@ -203,7 +282,7 @@ export async function saveAppearanceAction(form: FormData) {
   let msg = "";
   try {
     const ctx = requireAdmin(await guard(form));
-    await setAppearance(getPrisma(), { siteName: str(form, "siteName"), logoUrl: await pictureFrom(form, "logoFile", "logoUrl", ctx), backgroundUrl: await pictureFrom(form, "backgroundFile", "backgroundUrl", ctx), defaultTheme: str(form, "defaultTheme") }, actorOf(ctx));
+    await setAppearance(getPrisma(), { siteName: str(form, "siteName"), logoUrl: await pictureFrom(form, "logoFile", "logoUrl", ctx), backgroundUrl: await pictureFrom(form, "backgroundFile", "backgroundUrl", ctx), faviconUrl: await pictureFrom(form, "faviconFile", "faviconUrl", ctx), defaultTheme: str(form, "defaultTheme") }, actorOf(ctx));
     revalidatePath("/", "layout");
     msg = "Appearance saved";
   } catch (e) { return back("/admin/appearance", { e: safeMessage(e) }); }
@@ -246,7 +325,7 @@ export async function redeemVoucherAction(form: FormData) {
     const r = await redeemVoucher(db, { mcAccountId: account.id, code: str(form, "code") });
     msg = `+${r.tokens} ${r.tokenName}! You now have ${r.balance}. Spend them in the Shop while ${r.eventName} lasts.`;
   } catch (e) { return fail("/events", e); }
-  redirect(`/events?ok=${encodeURIComponent(msg)}`);
+  redirect(flashUrl("/events", "ok", msg));
 }
 
 export async function saveEventAction(form: FormData) {

@@ -17,9 +17,10 @@ import { catalog, findAccountByUsername, findAccountByUuid, history, leaderboard
 import { ackReward, claimRewards } from "../services/rewards.ts";
 import { getEarningConfig, resolveEarningRate } from "../services/settings.ts";
 import { getBalance } from "../services/tokens.ts";
-import { adminChangeEventTokens, createVouchers, deleteEvent, eventBalancesOf, listEvents, parseEventDate, redeemVoucher, saveEvent, setEventEnabled } from "../services/events.ts";
+import { adminChangeEventTokens, createVouchers, deleteEvent, eventBalancesOf, eventSnapshot, listEvents, parseEventDate, redeemVoucher, saveEvent, setEventEnabled } from "../services/events.ts";
 import { setLeaderboardFlag } from "../services/leaderboard-admin.ts";
 import { stripMiniMessage } from "../lib/minimessage.ts";
+import { getShopStatus } from "../services/shop-status.ts";
 
 /**
  * Plugin <-> backend API. Every endpoint is `POST /api/server/<name>` with a JSON body and a
@@ -62,6 +63,7 @@ const schemas = {
   balance: z.object({ mcUuid: uuidStr.optional(), username: mcName.optional() })
     .refine((t) => Boolean(t.mcUuid) !== Boolean(t.username), "Give exactly one of mcUuid or username"),
   events: z.object({ mcUuid: uuidStr }),
+  eventsync: z.object({ mcUuids: z.array(uuidStr).max(500), topSize: z.number().int().min(0).max(25).default(0) }),
   redeem: z.object({ mcUuid: uuidStr, code: z.string().min(1).max(64) }),
   event: z.object({
     action: z.enum(["create", "update", "enable", "disable", "delete", "list", "voucher", "give"]),
@@ -199,6 +201,8 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
     return { events: list.map((e) => ({ ...e, startsAt: e.startsAt.toISOString(), endsAt: e.endsAt.toISOString() })) };
   },
 
+  async eventsync(c, b) { return eventSnapshot(c.db, b.mcUuids, b.topSize); },
+
   async redeem(c, b) {
     const account = await findAccountByUuid(c.db, normalizeUuid(b.mcUuid));
     if (!account) throw new AppError("NOT_FOUND", "Player not known yet; rejoin and try again");
@@ -258,7 +262,10 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
     });
   },
 
-  async shop(c) { return { categories: await catalog(c.db) }; },
+  async shop(c) {
+    const st = await getShopStatus(c.db);
+    return { categories: await catalog(c.db), closed: st.closed ? st.message : null };
+  },
 
   async purchase(c, b) {
     const account = await findAccountByUuid(c.db, normalizeUuid(b.mcUuid));

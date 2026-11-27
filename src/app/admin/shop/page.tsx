@@ -3,6 +3,8 @@ import { getPrisma } from "../../../lib/db.ts";
 import { csrfToken, currentAuth } from "../../../web/session.ts";
 import { listShopForAdmin } from "../../../services/catalog-admin.ts";
 import { deleteCategoryAction, deleteProductAction, saveCategoryAction, saveProductAction } from "../../actions.ts";
+import { getShopStatus } from "../../../services/shop-status.ts";
+import { saveShopStatusAction } from "../../actions.ts";
 import { AdminNav } from "../AdminNav.tsx";
 import { Notice } from "../../Notice.tsx";
 import { Rich } from "../../Rich.tsx";
@@ -46,12 +48,23 @@ export default async function AdminShop({ searchParams }: { searchParams: Promis
   const { e, ok } = await searchParams;
   const csrf = await csrfToken();
   const cats = await listShopForAdmin(getPrisma());
+  const status = await getShopStatus(getPrisma());
   const hidden = <input type="hidden" name="_csrf" value={csrf} />;
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Admin</h1>
       <AdminNav current="shop" />
       <Notice error={e} ok={ok} />
+      <section className="card">
+        <h2 className="mb-1 font-semibold">Shop open / closed</h2>
+        <p className="mb-3 text-sm text-zinc-400">Right now the shop is <b className={status.closed ? "text-red-400" : "text-emerald-400"}>{status.closed ? "CLOSED" : "OPEN"}</b>. While closed nobody can buy (website or in-game) and everyone sees your message. Tokens keep being earned.</p>
+        <form action={saveShopStatusAction} className="grid gap-3 sm:grid-cols-2">
+          {hidden}
+          <div><label className="label">Status</label><select name="closed" defaultValue={status.closed ? "1" : "0"} className="input"><option value="0">Open</option><option value="1">Closed</option></select></div>
+          <div className="sm:col-span-2"><label className="label">Message shown to players (plain text, up to 200 characters)</label><input name="message" defaultValue={status.message} className="input" maxLength={200} /></div>
+          <div><button className="btn">Save</button></div>
+        </form>
+      </section>
       <section className="card">
         <h2 className="mb-3 font-semibold">Add a category</h2>
         <form action={saveCategoryAction} className="flex flex-wrap items-end gap-3">{hidden}

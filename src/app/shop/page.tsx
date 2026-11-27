@@ -6,6 +6,7 @@ import { catalog } from "../../services/queries.ts";
 import { getBalance } from "../../services/tokens.ts";
 import { eventBalancesOf } from "../../services/events.ts";
 import { buyAction } from "../actions.ts";
+import { getShopStatus } from "../../services/shop-status.ts";
 import { Notice } from "../Notice.tsx";
 import { Rich } from "../Rich.tsx";
 
@@ -14,6 +15,7 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ e
   const db = getPrisma();
   const auth = await currentAuth();
   const categories = await catalog(db);
+  const status = await getShopStatus(db);
   let balance: number | null = null;
   let eventBal = new Map<string, number>();
   if (auth?.user.status === "ACTIVE") {
@@ -28,6 +30,7 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ e
     <div className="space-y-6">
       <div className="flex items-end justify-between"><h1 className="text-2xl font-bold">Shop</h1>{balance !== null && <p className="text-sm text-zinc-400">Your balance: <b className="text-amber-400">{balance}</b></p>}</div>
       <Notice error={e} ok={ok} />
+      {status.closed && <div role="alert" className="rounded-lg border border-red-800 bg-red-950/60 px-4 py-3 text-sm text-red-200"><b>Shop closed.</b> {status.message}</div>}
       {!auth && <p className="text-sm text-zinc-400"><Link href="/login">Sign in</Link> or <Link href="/register">register</Link> to buy.</p>}
       {auth && balance === null && <p className="text-sm text-zinc-400">Link your Minecraft account first: <Link href="/link">link now</Link>.</p>}
       {categories.length === 0 && <p className="text-zinc-400">The shop is empty right now.</p>}
@@ -45,7 +48,7 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ e
                   {p.event && <p className="mt-1 text-xs text-orange-400">{p.event.name} item. On sale until {p.event.endsAt.toISOString().slice(0, 16).replace("T", " ")} UTC</p>}
                   {p.stockRemaining !== null && <p className="mt-1 text-xs text-zinc-500">{p.stockRemaining} left</p>}</div>
                 <div className="flex items-center justify-between"><span className="font-bold text-amber-400">{p.price} {p.currency}</span>
-                  {balance !== null && (
+                  {balance !== null && !status.closed && (
                     <form action={buyAction}><input type="hidden" name="_csrf" value={csrf} /><input type="hidden" name="productId" value={p.id} /><input type="hidden" name="idempotencyKey" value={randomUUID()} />
                       <button className="btn" disabled={(p.event ? (eventBal.get(p.event.slug) ?? 0) : balance) < p.price}>Buy</button></form>)}
                 </div>

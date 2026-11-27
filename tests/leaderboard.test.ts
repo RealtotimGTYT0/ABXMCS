@@ -42,3 +42,19 @@ describe("leaderboard hide / ban switches", () => {
     await expect(setLeaderboardFlag(t.prisma, { mcAccountId: "00000000-0000-4000-8000-000000000000", action: "ban" }, actor)).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
+
+describe("leaderboard: only players with a website account", () => {
+  it("is off by default; when on, accounts without a website user are left out", async () => {
+    const reg = await makeAccount(t.prisma, { username: "Registered", balance: 900 });
+    await makeAccount(t.prisma, { username: "Nobody", balance: 800 });
+    const user = await t.prisma.user.create({ data: { displayName: "lbuser", minecraftUsername: "Registered", minecraftUsernameLower: "registered", accountType: "PREMIUM", passwordHash: "x" } });
+    await t.prisma.minecraftAccount.update({ where: { id: reg.id }, data: { userId: user.id } });
+    expect(await names()).toEqual(expect.arrayContaining(["Registered", "Nobody"]));
+    await t.prisma.setting.upsert({ where: { key: "leaderboard.linkedOnly" }, create: { key: "leaderboard.linkedOnly", value: "1" }, update: { value: "1" } });
+    const on = await names();
+    expect(on).toContain("Registered");
+    expect(on).not.toContain("Nobody");
+    await t.prisma.setting.update({ where: { key: "leaderboard.linkedOnly" }, data: { value: "0" } });
+    expect(await names()).toContain("Nobody");
+  });
+});

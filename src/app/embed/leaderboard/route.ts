@@ -1,5 +1,6 @@
 import { getPrisma } from "../../../lib/db.ts";
 import { leaderboard } from "../../../services/queries.ts";
+import { listCustomThemes } from "../../../services/themes.ts";
 import { STATIC_THEMES, THEME_COLORS, getAppearance } from "../../../services/appearance.ts";
 
 export const dynamic = "force-dynamic";
@@ -49,9 +50,11 @@ export async function GET(req: Request): Promise<Response> {
 
   const look = await getAppearance(db).catch(() => null);
   const asked = (q.get("theme") ?? "").trim().toLowerCase();
+  const customs = (await listCustomThemes(db).catch(() => [])).filter((t) => t.fx === "none");   // still custom themes are fine in an embed
+  const customOf = (id: string) => customs.find((t) => t.id === id);
   const fallback = look && (STATIC_THEMES as readonly string[]).includes(look.defaultTheme) ? look.defaultTheme : "dark";
-  const theme = (STATIC_THEMES as readonly string[]).includes(asked) ? asked : fallback;   // animated themes are never allowed in an embed
-  const c = THEME_COLORS[theme]!;
+  const theme = (STATIC_THEMES as readonly string[]).includes(asked) || customOf(asked) ? asked : customOf(look?.defaultTheme ?? "") ? look!.defaultTheme : fallback;   // animated themes are never allowed in an embed
+  const c = customOf(theme)?.colors ?? THEME_COLORS[theme]!;
 
   const bannedColour = colour(q.get("show-leaderboard_banned-color") ?? q.get("leaderboard_banned-color"));
   const showBanned = flag(q.get("show-leaderboard_banned"), bannedColour !== null);

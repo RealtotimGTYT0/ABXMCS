@@ -101,15 +101,44 @@ describe("appearance and themes", () => {
   it("stores and validates appearance, and only admins ever get an animated theme", async () => {
     expect(await getAppearance(t.prisma)).toMatchObject({ siteName: "TokenStore", defaultTheme: "dark", logoUrl: null });
     await setAppearance(t.prisma, { siteName: "ABMC Store", logoUrl: "https://i.example/logo.png", backgroundUrl: "", defaultTheme: "ocean" }, actor);
-    expect(await getAppearance(t.prisma)).toEqual({ siteName: "ABMC Store", logoUrl: "https://i.example/logo.png", backgroundUrl: null, defaultTheme: "ocean" });
+    expect(await getAppearance(t.prisma)).toEqual({ siteName: "ABMC Store", logoUrl: "https://i.example/logo.png", backgroundUrl: null, defaultTheme: "ocean", faviconUrl: null });
     await expect(setAppearance(t.prisma, { siteName: "", logoUrl: null, backgroundUrl: null, defaultTheme: "ocean" }, actor)).rejects.toMatchObject({ code: "VALIDATION" });
     await expect(setAppearance(t.prisma, { siteName: "x", logoUrl: "http://no", backgroundUrl: null, defaultTheme: "ocean" }, actor)).rejects.toMatchObject({ code: "VALIDATION" });
     await expect(setAppearance(t.prisma, { siteName: "x", logoUrl: null, backgroundUrl: null, defaultTheme: "evil" }, actor)).rejects.toMatchObject({ code: "VALIDATION" });
-    expect(isAnimated("aurora")).toBe(true);
+    // tab icon: set, kept when not mentioned, https-only, and cleared with ""
+    await setAppearance(t.prisma, { siteName: "ABMC Store", logoUrl: null, backgroundUrl: null, defaultTheme: "ocean", faviconUrl: "https://i.example/fav.png" }, actor);
+    expect((await getAppearance(t.prisma)).faviconUrl).toBe("https://i.example/fav.png");
+    await setAppearance(t.prisma, { siteName: "ABMC Store", logoUrl: null, backgroundUrl: null, defaultTheme: "ocean" }, actor);
+    expect((await getAppearance(t.prisma)).faviconUrl).toBe("https://i.example/fav.png");
+    await expect(setAppearance(t.prisma, { siteName: "x", logoUrl: null, backgroundUrl: null, defaultTheme: "ocean", faviconUrl: "http://no" }, actor)).rejects.toMatchObject({ code: "VALIDATION" });
+    await setAppearance(t.prisma, { siteName: "ABMC Store", logoUrl: "https://i.example/logo.png", backgroundUrl: null, defaultTheme: "ocean", faviconUrl: "" }, actor);
+    expect((await getAppearance(t.prisma)).faviconUrl).toBeNull();
+    for (const th of ["aurora", "starfield", "neon", "lava", "matrix", "sakura", "snow", "synthwave", "tide", "candy"]) {
+      expect(isAnimated(th)).toBe(true);
+      expect(effectiveTheme(th, "dark", false)).toBe("dark");   // never for non-admins
+      expect(effectiveTheme(th, "dark", true)).toBe(th);
+    }
     expect(effectiveTheme("light", "ocean", false)).toBe("light");
     expect(effectiveTheme("aurora", "ocean", false)).toBe("ocean");   // a player editing the cookie gets nothing
     expect(effectiveTheme("aurora", "ocean", true)).toBe("aurora");
     expect(effectiveTheme("nonsense", "ocean", true)).toBe("ocean");
     expect(effectiveTheme(undefined, "aurora", false)).toBe("aurora");   // an admin-set animated site default is shown to everyone
+  });
+});
+
+describe("shop closed switch", () => {
+  it("refuses new purchases while closed, keeps replays, and reopens", async () => {
+    const { getShopStatus, setShopStatus, DEFAULT_CLOSED_MESSAGE } = await import("../src/services/shop-status.ts");
+    expect(await getShopStatus(t.prisma)).toEqual({ closed: false, message: DEFAULT_CLOSED_MESSAGE });
+    const catId = await saveCategory(t.prisma, { name: "ClosedCat", description: "", iconMaterial: "chest", sortOrder: 9 }, actor);
+    const pid = await saveProduct(t.prisma, { categoryId: catId, name: "Thing", description: "", price: "1", iconMaterial: "paper", lore: "", commands: "/say hi", enabled: true }, actor);
+    const acct = await makeAccount(t.prisma, { balance: 10 });
+    const first = await createPurchase(t.prisma, { mcAccountId: acct.id, productId: pid, idempotencyKey: "open-shop-key-1", source: "WEB" });
+    const st = await setShopStatus(t.prisma, { closed: true, message: "  Back\n at 6pm  " }, actor);
+    expect(st).toEqual({ closed: true, message: "Back at 6pm" });
+    await expect(createPurchase(t.prisma, { mcAccountId: acct.id, productId: pid, idempotencyKey: "closed-shop-key-2", source: "WEB" })).rejects.toMatchObject({ code: "SHOP_CLOSED" });
+    await setShopStatus(t.prisma, { closed: false, message: "" }, actor);
+    expect((await getShopStatus(t.prisma)).message).toBe(DEFAULT_CLOSED_MESSAGE);
+    expect(first.replayed).toBe(false);
   });
 });

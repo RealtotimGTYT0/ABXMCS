@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, key, makeAccount, makeCategory, type TestDb } from "./helpers/db.ts";
-import { adminChangeEventTokens, createVouchers, deleteEvent, eventBalancesOf, parseEventDate, redeemVoucher, saveEvent, setEventEnabled } from "../src/services/events.ts";
+import { eventSnapshot, adminChangeEventTokens, createVouchers, deleteEvent, eventBalancesOf, parseEventDate, redeemVoucher, saveEvent, setEventEnabled } from "../src/services/events.ts";
 import { saveProduct } from "../src/services/catalog-admin.ts";
 import { cancelPurchase, createPurchase } from "../src/services/purchases.ts";
 import { catalog } from "../src/services/queries.ts";
@@ -128,5 +128,27 @@ describe("the Luffy cosmetic that comes with every install", () => {
     expect(row.commands.length).toBeGreaterThan(3);
     expect(row.commands.every((c) => !c.startsWith("/") && c.length <= 256)).toBe(true);
     expect(row.commands.join("\n")).toContain("{player}");
+  });
+});
+
+describe("event snapshot for the plugin's placeholders", () => {
+  it("one call gives events, balances per player and each running event's top (hidden players left out)", async () => {
+    const snapEvent = await live("snapshot");
+    await saveEvent(t.prisma, { slug: "snap-soon", tokenName: "Soon Tokens", startsAt: new Date(Date.now() + DAY), endsAt: new Date(Date.now() + 2 * DAY) }, actor, { create: true });
+    await saveEvent(t.prisma, { slug: "snap-over", tokenName: "Old Tokens", startsAt: new Date(Date.now() - 3 * DAY), endsAt: new Date(Date.now() - DAY) }, actor, { create: true });
+    const [a, b, hidden] = [await makeAccount(t.prisma, { username: "SnapA" }), await makeAccount(t.prisma, { username: "SnapB" }), await makeAccount(t.prisma, { username: "SnapH" })];
+    await t.prisma.minecraftAccount.update({ where: { id: hidden.id }, data: { lbHidden: true } });
+    for (const [acc, amount] of [[a, 30], [b, 50], [hidden, 99]] as const) await adminChangeEventTokens(t.prisma, { mcAccountId: acc.id, slug: "snapshot", amount, key: key() }, actor);
+    const snap = await eventSnapshot(t.prisma, [a.mcUuid.toUpperCase(), b.mcUuid], 5);
+    const bySlug = Object.fromEntries(snap.events.map((e) => [e.slug, e]));
+    expect(bySlug["snapshot"]).toMatchObject({ active: true, tokenName: "snapshot Tokens" });
+    expect(bySlug["snap-soon"]).toMatchObject({ active: false, top: [] });   // upcoming: listed, not active
+    expect(bySlug["snap-over"]).toBeUndefined();                              // ended events are gone
+    expect(snap.balances[a.mcUuid]).toEqual({ snapshot: 30 });
+    expect(snap.balances[b.mcUuid]).toEqual({ snapshot: 50 });
+    expect(bySlug["snapshot"]!.top.map((r) => [r.username, r.balance])).toEqual([["SnapB", 50], ["SnapA", 30]]);   // the hidden player is not listed
+    expect(snap.balances[hidden.mcUuid]).toBeUndefined();                     // only players that were asked about
+    expect((await eventSnapshot(t.prisma, [], 0)).events.find((e) => e.slug === "snapshot")!.top).toEqual([]);
+    void snapEvent;
   });
 });

@@ -25,8 +25,12 @@ export interface LeaderboardOptions {
   showHiddenBanned?: boolean;
 }
 
+export const LB_LINKED_ONLY_KEY = "leaderboard.linkedOnly";
+
 export async function leaderboard(db: DbOrTx, limit: number, opts: LeaderboardOptions = {}): Promise<LeaderboardRow[]> {
   const n = Math.min(Math.max(Math.trunc(limit), 1), 50);
+  // Admin switch: only players whose Minecraft name is linked to a website account are listed.
+  const linkedOnly = (await db.setting.findUnique({ where: { key: LB_LINKED_ONLY_KEY } }))?.value === "1";
   const showHidden = opts.showHidden === true, showBanned = opts.showBanned === true, showHB = opts.showHiddenBanned === true;
   // Plain players always count. Hidden-only, banned-only and hidden+banned players each need their own switch.
   const rows = await db.$queryRaw<{ username: string; balance: number; hidden: boolean; banned: boolean }[]>`
@@ -34,6 +38,7 @@ export async function leaderboard(db: DbOrTx, limit: number, opts: LeaderboardOp
       FROM token_balances b
       JOIN minecraft_accounts a ON a.id = b.mc_account_id
      WHERE b.balance > 0
+       AND (${!linkedOnly} OR a.user_id IS NOT NULL)
        AND ( (NOT a.lb_hidden AND NOT a.lb_banned)
           OR (a.lb_hidden AND NOT a.lb_banned AND ${showHidden})
           OR (NOT a.lb_hidden AND a.lb_banned AND ${showBanned})

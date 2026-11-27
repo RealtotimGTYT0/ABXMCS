@@ -3,6 +3,7 @@ import type { Db, Tx } from "../lib/db.ts";
 import { isUniqueViolation } from "../lib/db.ts";
 import { writeAudit } from "../lib/audit.ts";
 import { AppError } from "../lib/errors.ts";
+import { normalizeUuid } from "./accounts.ts";
 
 type Actor = { actorUserId?: string | null; actorLabel?: string | null };
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,31}$/;
@@ -143,6 +144,48 @@ export async function eventBalancesOf(db: Db, mcAccountId: string, now: Date = n
   const events = await db.shopEvent.findMany({ where: { enabled: true, endsAt: { gt: now } }, orderBy: { startsAt: "asc" } });
   const bal = await db.eventBalance.findMany({ where: { mcAccountId, eventId: { in: events.map((e) => e.id) } } });
   return events.map((e) => ({ slug: e.slug, name: e.name, tokenName: e.tokenName, startsAt: e.startsAt, endsAt: e.endsAt, active: isEventActive(e, now), balance: bal.find((b) => b.eventId === e.id)?.balance ?? 0 }));
+}
+
+export interface EventTopRow { rank: number; username: string; balance: number }
+
+/** Top holders of one event's tokens. Hidden and leaderboard-banned players are left out, like the main leaderboard. */
+export async function eventTop(db: Db, eventId: string, limit: number): Promise<EventTopRow[]> {
+  const n = Math.min(Math.max(Math.trunc(limit), 1), 25);
+  const rows = await db.$queryRaw<{ username: string; balance: number }[]>`
+    SELECT a.username, b.balance
+      FROM event_balances b
+      JOIN minecraft_accounts a ON a.id = b.mc_account_id
+     WHERE b.event_id = ${eventId}::uuid AND b.balance > 0 AND NOT a.lb_hidden AND NOT a.lb_banned
+     ORDER BY b.balance DESC, a.username ASC
+     LIMIT ${n}`;
+  return rows.map((r, i) => ({ rank: i + 1, username: r.username, balance: r.balance }));
+}
+
+/**
+ * Everything the plugin's event placeholders need in ONE call: the running or upcoming events, the event-token balance of each
+ * given player, and (when topSize > 0) the top holders of each event that is running.
+ */
+export async function eventSnapshot(db: Db, mcUuids: string[], topSize: number, now: Date = new Date()) {
+  const events = await db.shopEvent.findMany({ where: { enabled: true, endsAt: { gt: now } }, orderBy: { startsAt: "asc" } });
+  const uuids = mcUuids.map((u) => normalizeUuid(u));
+  const accounts = uuids.length ? await db.minecraftAccount.findMany({ where: { mcUuid: { in: uuids } }, select: { id: true, mcUuid: true } }) : [];
+  const bals = accounts.length && events.length
+    ? await db.eventBalance.findMany({ where: { mcAccountId: { in: accounts.map((a) => a.id) }, eventId: { in: events.map((e) => e.id) } } }) : [];
+  const balances: Record<string, Record<string, number>> = {};
+  for (const a of accounts) {
+    const mine: Record<string, number> = {};
+    for (const e of events) { const b = bals.find((x) => x.mcAccountId === a.id && x.eventId === e.id); if (b && b.balance > 0) mine[e.slug] = b.balance; }
+    balances[a.mcUuid] = mine;
+  }
+  const out = [];
+  for (const e of events) {
+    const active = isEventActive(e, now);
+    out.push({
+      slug: e.slug, name: e.name, tokenName: e.tokenName, startsAt: e.startsAt.toISOString(), endsAt: e.endsAt.toISOString(), active,
+      top: active && topSize > 0 ? await eventTop(db, e.id, topSize) : [],
+    });
+  }
+  return { events: out, balances };
 }
 
 // ---------------------------------------------------------------------- vouchers

@@ -2,8 +2,10 @@ import { notFound, redirect } from "next/navigation";
 import { getPrisma } from "../../lib/db.ts";
 import { csrfToken, currentAuth } from "../../web/session.ts";
 import { getEarningConfig } from "../../services/settings.ts";
-import { adminAdjustAction, adminRateAction, adminVoteAction } from "../actions.ts";
+import { adminAdjustAction, adminRateAction, adminVoteAction, leaderboardLinkedOnlyAction } from "../actions.ts";
 import { getVoteConfig, listVoteSites } from "../../services/votes.ts";
+import { LB_LINKED_ONLY_KEY } from "../../services/queries.ts";
+import { Rich } from "../Rich.tsx";
 import { Notice } from "../Notice.tsx";
 import { AdminNav } from "./AdminNav.tsx";
 
@@ -14,6 +16,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const { e, ok } = await searchParams;
   const db = getPrisma();
   const csrf = await csrfToken();
+  const linkedOnly = (await db.setting.findUnique({ where: { key: LB_LINKED_ONLY_KEY } }))?.value === "1";
   const [cfg, purchases, review, servers, voteCfg, voteSites] = await Promise.all([
     getEarningConfig(db),
     db.purchase.findMany({ orderBy: { createdAt: "desc" }, take: 15, include: { account: { select: { username: true } } } }),
@@ -44,6 +47,11 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <button className="btn">Save voting</button>
         </form>
         <p className="mt-2 text-xs text-zinc-500">The name must match the service name the list site sends through Votifier (it is shown in the Votifier console message when a vote arrives).</p></section>
+      <section className="card"><h2 className="mb-2 font-semibold">Leaderboard</h2>
+        <form action={leaderboardLinkedOnlyAction} className="space-y-2">{hidden}
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="linkedOnly" value="1" defaultChecked={linkedOnly} /> Only list players who have a website account (hides names nobody registered)</label>
+          <button className="btn">Save</button></form>
+        <p className="mt-2 text-xs text-zinc-500">Applies to the website, the Discord embed and /tokens top. For single players use /tokens admin lb hide|ban.</p></section>
       <section className="card"><h2 className="mb-2 font-semibold">Adjust a player&apos;s tokens</h2>
         <form action={adminAdjustAction} className="flex flex-wrap gap-2">{hidden}
           <input name="username" placeholder="Minecraft name" className="input max-w-48" required />
@@ -51,10 +59,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <input name="amount" type="number" min="0" placeholder="amount" className="input max-w-32" required /><button className="btn">Apply</button></form>
         <p className="mt-2 text-xs text-zinc-500">Every change is written to the audit log.</p></section>
       <section className="card"><h2 className="mb-2 font-semibold">Rewards needing attention</h2>
-        {review.length === 0 ? <p className="text-sm text-zinc-400">None.</p> : review.map((r) => <p key={r.id} className="text-sm"><b>{r.account.username}</b> · {r.purchase.productName} · {r.status} <span className="text-zinc-500">{r.lastError ?? ""}</span></p>)}
+        {review.length === 0 ? <p className="text-sm text-zinc-400">None.</p> : review.map((r) => <p key={r.id} className="text-sm"><b>{r.account.username}</b> · <Rich text={r.purchase.productName} /> · {r.status} <span className="text-zinc-500">{r.lastError ?? ""}</span></p>)}
         <p className="mt-2 text-xs text-zinc-500">NEEDS_REVIEW means the server may or may not have run the commands. Check in-game before re-giving anything.</p></section>
       <section className="card"><h2 className="mb-2 font-semibold">Recent purchases</h2>
-        <table className="w-full text-sm"><tbody>{purchases.map((p) => <tr key={p.id} className="border-t border-zinc-800"><td className="py-1 text-zinc-400">{p.createdAt.toISOString().slice(0, 16).replace("T", " ")}</td><td>{p.account.username}</td><td>{p.productName}</td><td>{p.unitPrice}</td><td className="text-right text-zinc-500">{p.status}</td></tr>)}</tbody></table></section>
+        <table className="w-full text-sm"><tbody>{purchases.map((p) => <tr key={p.id} className="border-t border-zinc-800"><td className="py-1 text-zinc-400">{p.createdAt.toISOString().slice(0, 16).replace("T", " ")}</td><td>{p.account.username}</td><td><Rich text={p.productName} /></td><td>{p.unitPrice}</td><td className="text-right text-zinc-500">{p.status}</td></tr>)}</tbody></table></section>
     </div>
   );
 }

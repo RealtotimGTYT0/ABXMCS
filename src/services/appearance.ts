@@ -3,20 +3,21 @@ import { writeAudit } from "../lib/audit.ts";
 import { AppError } from "../lib/errors.ts";
 import { parseImageRef } from "../lib/commands.ts";
 import { getSetting, setSetting } from "./settings.ts";
+import { listCustomThemes } from "./themes.ts";
 
-export const STATIC_THEMES = ["dark", "light", "midnight", "ocean", "forest", "sunset"] as const;
+export const STATIC_THEMES = ["dark", "light", "midnight", "ocean", "forest", "sunset", "halloween", "christmas", "easter", "summer"] as const;
 /** Animated themes can only be chosen by admins (personally or as the site default). */
-export const ANIMATED_THEMES = ["aurora", "starfield", "neon"] as const;
+export const ANIMATED_THEMES = ["aurora", "starfield", "neon", "lava", "matrix", "sakura", "snow", "synthwave", "tide", "candy", "halloween-night", "christmas-lights", "easter-meadow", "summer-beach"] as const;
 export const ALL_THEMES: readonly string[] = [...STATIC_THEMES, ...ANIMATED_THEMES];
 export const isAnimated = (t: string) => (ANIMATED_THEMES as readonly string[]).includes(t);
 
-const K = { siteName: "site.name", logo: "site.logo_url", background: "site.background_url", theme: "site.theme" } as const;
+const K = { siteName: "site.name", logo: "site.logo_url", background: "site.background_url", theme: "site.theme", favicon: "site.favicon_url" } as const;
 
-export interface Appearance { siteName: string; logoUrl: string | null; backgroundUrl: string | null; defaultTheme: string }
+export interface Appearance { siteName: string; logoUrl: string | null; backgroundUrl: string | null; defaultTheme: string; faviconUrl?: string | null }
 
 export async function getAppearance(db: Db): Promise<Appearance> {
-  const [name, logo, bg, theme] = await Promise.all([K.siteName, K.logo, K.background, K.theme].map((k) => getSetting(db, k)));
-  return { siteName: name || "TokenStore", logoUrl: logo || null, backgroundUrl: bg || null, defaultTheme: theme && ALL_THEMES.includes(theme) ? theme : "dark" };
+  const [name, logo, bg, theme, fav] = await Promise.all([K.siteName, K.logo, K.background, K.theme, K.favicon].map((k) => getSetting(db, k)));
+  return { siteName: name || "TokenStore", logoUrl: logo || null, backgroundUrl: bg || null, defaultTheme: theme && (ALL_THEMES.includes(theme) || /^c-[a-z0-9-]{2,24}$/.test(theme)) ? theme : "dark", faviconUrl: fav || null };
 }
 
 export async function setAppearance(db: Db, p: Appearance, actor: { actorUserId?: string | null; actorLabel?: string | null }) {
@@ -24,12 +25,15 @@ export async function setAppearance(db: Db, p: Appearance, actor: { actorUserId?
   if (!siteName || siteName.length > 40) throw new AppError("VALIDATION", "Site name must be 1 to 40 characters");
   const logo = parseImageRef(p.logoUrl ?? "", "Logo link");
   const bg = parseImageRef(p.backgroundUrl ?? "", "Background image link");
-  if (!ALL_THEMES.includes(p.defaultTheme)) throw new AppError("VALIDATION", "Unknown theme");
+  // undefined = leave the current tab icon alone (older callers); "" = back to the default icon
+  const fav = p.faviconUrl === undefined ? undefined : parseImageRef(p.faviconUrl ?? "", "Tab icon link");
+  if (!ALL_THEMES.includes(p.defaultTheme) && !(await listCustomThemes(db)).some((t) => t.id === p.defaultTheme)) throw new AppError("VALIDATION", "Unknown theme");
   await db.$transaction(async (tx) => {
     await setSetting(tx, K.siteName, siteName);
     await setSetting(tx, K.logo, logo ?? "");
     await setSetting(tx, K.background, bg ?? "");
     await setSetting(tx, K.theme, p.defaultTheme);
+    if (fav !== undefined) await setSetting(tx, K.favicon, fav ?? "");
     await writeAudit(tx, { ...actor, action: "appearance.update", details: { theme: p.defaultTheme } });
   });
 }
@@ -38,9 +42,14 @@ export async function setAppearance(db: Db, p: Appearance, actor: { actorUserId?
  * Which theme to actually show. A personal choice wins, but an animated one is only honoured for admins,
  * so a regular player cannot get one by editing a cookie.
  */
-export function effectiveTheme(personal: string | undefined, siteDefault: string, isAdmin: boolean): string {
-  if (personal && ALL_THEMES.includes(personal) && (!isAnimated(personal) || isAdmin)) return personal;
-  return siteDefault;
+export function effectiveTheme(personal: string | undefined, siteDefault: string, isAdmin: boolean, customs: { id: string; animated: boolean }[] = []): string {
+  const pick = (t: string): { ok: boolean; animated: boolean } => {
+    if (ALL_THEMES.includes(t)) return { ok: true, animated: isAnimated(t) };
+    const c = customs.find((x) => x.id === t);
+    return { ok: !!c, animated: !!c?.animated };
+  };
+  if (personal) { const p = pick(personal); if (p.ok && (!p.animated || isAdmin)) return personal; }
+  return pick(siteDefault).ok ? siteDefault : "dark";
 }
 
 /** Colours of each theme (kept in step with globals.css) for pages that cannot use the site stylesheet, such as the Discord embed. */
@@ -51,4 +60,8 @@ export const THEME_COLORS: Record<string, { bg: string; card: string; line: stri
   ocean: { bg: "#06161d", card: "#0b2530", line: "#1d516a", text: "#eaf8ff", muted: "#8dbdd0", accent: "#22d3ee" },
   forest: { bg: "#0a140d", card: "#112016", line: "#2a4d38", text: "#effaf1", muted: "#9bc2a6", accent: "#a3e635" },
   sunset: { bg: "#1a0d12", card: "#29121b", line: "#5e2a3c", text: "#fff0f3", muted: "#cc9aa9", accent: "#fb923c" },
+  halloween: { bg: "#120a05", card: "#1f1209", line: "#5a3312", text: "#fff3e6", muted: "#c79e78", accent: "#ff7a1a" },
+  christmas: { bg: "#0b1a12", card: "#12281b", line: "#2f5d3f", text: "#fff7f7", muted: "#a3c7ad", accent: "#ef4444" },
+  easter: { bg: "#fdf7ff", card: "#ffffff", line: "#dcc4f0", text: "#2a1740", muted: "#6b4a88", accent: "#7c3aed" },
+  summer: { bg: "#fffbea", card: "#ffffff", line: "#f7d774", text: "#2b2105", muted: "#6b5210", accent: "#c2410c" },
 };

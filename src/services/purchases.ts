@@ -5,6 +5,7 @@ import { AppError } from "../lib/errors.ts";
 import { applyLocked, lockBalance } from "./tokens.ts";
 import { applyEventLocked, isEventActive, lockEventBalance } from "./events.ts";
 import type { Purchase, PurchaseSource, RewardQueue } from "../generated/prisma/client.ts";
+import { assertShopOpen } from "./shop-status.ts";
 
 export interface PurchaseRequest {
   mcAccountId: string;
@@ -57,6 +58,8 @@ export async function createPurchase(db: Db, req: PurchaseRequest): Promise<Purc
         }
         return { purchase: existing, reward: existing.reward, replayed: true, balance };
       }
+
+      await assertShopOpen(tx);
 
       const product = await reserveProduct(tx, req.productId);
 

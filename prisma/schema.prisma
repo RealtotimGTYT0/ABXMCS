@@ -406,7 +406,7 @@ model AdminAuditLog {
 
 model Setting {
   key       String   @id @db.VarChar(64)
-  value     String   @db.VarChar(255)
+  value     String   @db.Text
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("settings")
