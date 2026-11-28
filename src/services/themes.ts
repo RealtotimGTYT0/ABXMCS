@@ -139,3 +139,40 @@ export function mineCookie(colors: Record<string, unknown>): string | null {
   if (contrast(t.accent, t.bg) < 3) t.accent = t.text;
   return COLOR_KEYS.map((k) => t[k].slice(1)).join("-");
 }
+
+// ---- changed colours of the built-in themes (the animations stay as they are; only the six colours can be edited) ----
+const OVERRIDE_KEY = "themes.builtin";
+function parseOverrides(raw: string | null): Record<string, ThemeColors> {
+  if (!raw) return {};
+  try {
+    const obj = JSON.parse(raw) as Record<string, Record<string, unknown>>;
+    const out: Record<string, ThemeColors> = {};
+    for (const [id, c] of Object.entries(obj)) {
+      if (!/^[a-z-]{2,24}$/.test(id) || !c || !COLOR_KEYS.every((k) => HEX.test(String(c[k] ?? "")))) continue;
+      out[id] = Object.fromEntries(COLOR_KEYS.map((k) => [k, String(c[k])])) as unknown as ThemeColors;
+    }
+    return out;
+  } catch { return {}; }
+}
+export async function listBuiltinOverrides(db: Db): Promise<Record<string, ThemeColors>> {
+  return parseOverrides(await getSetting(db, OVERRIDE_KEY));
+}
+export async function saveBuiltinOverride(db: Db, id: string, colors: Record<string, unknown>, known: readonly string[], actor: { actorUserId?: string | null; actorLabel?: string | null }): Promise<void> {
+  if (!known.includes(id)) throw new AppError("VALIDATION", "Unknown built-in theme");
+  const c = colorsOf(colors, "theme");
+  if (contrast(c.text, c.bg) < 3) throw new AppError("VALIDATION", "Text and page background are too close in colour, so nobody could read the site. Pick a lighter text on a dark background (or the other way round).");
+  await db.$transaction(async (tx) => {
+    const all = parseOverrides(await getSetting(tx, OVERRIDE_KEY));
+    all[id] = c;
+    await setSetting(tx, OVERRIDE_KEY, JSON.stringify(all));
+    await writeAudit(tx, { ...actor, action: "theme.builtin.save", details: { id } });
+  });
+}
+export async function resetBuiltinOverride(db: Db, id: string, actor: { actorUserId?: string | null; actorLabel?: string | null }): Promise<void> {
+  await db.$transaction(async (tx) => {
+    const all = parseOverrides(await getSetting(tx, OVERRIDE_KEY));
+    delete all[id];
+    await setSetting(tx, OVERRIDE_KEY, JSON.stringify(all));
+    await writeAudit(tx, { ...actor, action: "theme.builtin.reset", details: { id } });
+  });
+}

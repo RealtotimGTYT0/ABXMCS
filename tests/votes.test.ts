@@ -4,7 +4,7 @@ import { createTestDb, key, makeAccount, type TestDb } from "./helpers/db.ts";
 import { handleServerApi } from "../src/api/server-api.ts";
 import { sign } from "../src/lib/server-auth.ts";
 import { getBalance } from "../src/services/tokens.ts";
-import { getVoteConfig, parseVoteSites, recordVote, replaceVoteSites, setVoteConfig, listVoteSites } from "../src/services/votes.ts";
+import { getVoteMode, nextWebsiteVoteAt, setVoteMode, voteOnWebsite, getVoteConfig, parseVoteSites, recordVote, replaceVoteSites, setVoteConfig, listVoteSites } from "../src/services/votes.ts";
 
 let t: TestDb;
 beforeAll(async () => { t = await createTestDb(); });
@@ -101,6 +101,7 @@ describe("vote settings and sites", () => {
 });
 
 describe("vote API routes", () => {
+  beforeAll(async () => { await setVoteMode(t.prisma, "both"); });
   const SECRET = randomBytes(32).toString("hex");
   async function call(route: string, body: unknown) {
     const raw = JSON.stringify(body), now = new Date(), nonce = randomBytes(12).toString("hex"), path = `/api/server/${route}`;
@@ -131,6 +132,32 @@ describe("vote API routes", () => {
     await setVoteConfig(t.prisma, { tokens: 2, cooldownHours: 24 });
     await replaceVoteSites(t.prisma, [{ serviceName: "listZ", url: "https://z.example/vote" }]);
     const r = await call("vote/info", {});
-    expect(r.data).toEqual({ tokens: 2, cooldownHours: 24, sites: [{ serviceName: "listZ", url: "https://z.example/vote" }] });
+    expect(r.data).toEqual({ tokens: 2, cooldownHours: 24, mode: "both", sites: [{ serviceName: "listZ", url: "https://z.example/vote" }] });
+  });
+});
+
+describe("voting on the website itself", () => {
+  it("defaults to website only, pays once per cooldown and tells when to come back", async () => {
+    await t.prisma.setting.deleteMany({ where: { key: "vote.mode" } });
+    expect(await getVoteMode(t.prisma)).toBe("website");
+    await setVoteConfig(t.prisma, { tokens: 2, cooldownHours: 12 });
+    const a = await makeAccount(t.prisma);
+    expect(await nextWebsiteVoteAt(t.prisma, a.id)).toBeNull();
+    const r1 = await voteOnWebsite(t.prisma, a.id, key("web"), T0);
+    expect(r1).toMatchObject({ awarded: 2, reason: "REWARDED" });
+    const r2 = await voteOnWebsite(t.prisma, a.id, key("web"), after(1));
+    expect(r2).toMatchObject({ awarded: 0, reason: "COOLDOWN" });
+    expect((await nextWebsiteVoteAt(t.prisma, a.id, after(1)))!.getTime()).toBe(after(12).getTime());
+    expect(await voteOnWebsite(t.prisma, a.id, key("web"), after(13))).toMatchObject({ awarded: 2 });
+    expect(await getBalance(t.prisma, a.id)).toBe(4);
+  });
+  it("is refused when only vote-list sites are allowed, and list votes are ignored in website-only mode", async () => {
+    const a = await makeAccount(t.prisma);
+    await setVoteMode(t.prisma, "external");
+    await expect(voteOnWebsite(t.prisma, a.id, key("web"))).rejects.toMatchObject({ code: "VALIDATION" });
+    await expect(setVoteMode(t.prisma, "nonsense")).rejects.toMatchObject({ code: "VALIDATION" });
+    await setVoteMode(t.prisma, "both");
+    expect(await voteOnWebsite(t.prisma, a.id, key("web"))).toMatchObject({ reason: "REWARDED" });
+    await setVoteMode(t.prisma, "website");
   });
 });

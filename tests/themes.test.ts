@@ -75,3 +75,20 @@ describe("seasonal themes", () => {
     for (const t of ["halloween-night", "christmas-lights", "easter-meadow", "summer-beach"]) { expect(ANIMATED_THEMES).toContain(t); expect(isAnimated(t)).toBe(true); expect(ALL_THEMES).toContain(t); }
   });
 });
+
+describe("editing built-in themes", () => {
+  it("saves, validates and resets colours of a built-in theme", async () => {
+    const { listBuiltinOverrides, saveBuiltinOverride, resetBuiltinOverride } = await import("../src/services/themes.ts");
+    const { ALL_THEMES, THEME_COLORS } = await import("../src/services/appearance.ts");
+    for (const id of ALL_THEMES) expect(THEME_COLORS[id], id).toBeTruthy();
+    const a = { actorLabel: "t" };
+    const good = { bg: "#101010", card: "#202020", line: "#303030", text: "#f0f0f0", muted: "#a0a0a0", accent: "#ff00aa" };
+    await saveBuiltinOverride(t.prisma, "ocean", good, ALL_THEMES, a);
+    expect((await listBuiltinOverrides(t.prisma)).ocean).toEqual(good);
+    await expect(saveBuiltinOverride(t.prisma, "nope", good, ALL_THEMES, a)).rejects.toMatchObject({ code: "VALIDATION" });
+    await expect(saveBuiltinOverride(t.prisma, "ocean", { ...good, text: "#111111" }, ALL_THEMES, a)).rejects.toMatchObject({ code: "VALIDATION" });
+    await expect(saveBuiltinOverride(t.prisma, "ocean", { ...good, accent: "red; x" }, ALL_THEMES, a)).rejects.toMatchObject({ code: "VALIDATION" });
+    await resetBuiltinOverride(t.prisma, "ocean", a);
+    expect((await listBuiltinOverrides(t.prisma)).ocean).toBeUndefined();
+  });
+});

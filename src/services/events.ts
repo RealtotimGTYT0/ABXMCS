@@ -188,6 +188,25 @@ export async function eventSnapshot(db: Db, mcUuids: string[], topSize: number, 
   return { events: out, balances };
 }
 
+/**
+ * Everybody's balances in one list (richest first, at most `limit`), so a leaderboard plugin such as AJLeaderboards can read
+ * the value of players who are offline. Event tokens come with it, by event id. Nothing private: just uuid and numbers.
+ */
+export async function allBalances(db: Db, limit: number) {
+  const rows = await db.tokenBalance.findMany({ orderBy: { balance: "desc" }, take: limit, include: { account: { select: { mcUuid: true } } } });
+  const evRows = await db.eventBalance.findMany({ where: { balance: { gt: 0 } }, include: { event: { select: { slug: true } }, } });
+  const byAccount = new Map<string, Record<string, number>>();
+  for (const e of evRows) { const m = byAccount.get(e.mcAccountId) ?? {}; m[e.event.slug] = e.balance; byAccount.set(e.mcAccountId, m); }
+  const out = new Map<string, { u: string; b: number; e: Record<string, number> }>();
+  for (const r of rows) out.set(r.mcAccountId, { u: r.account.mcUuid, b: r.balance, e: byAccount.get(r.mcAccountId) ?? {} });
+  const missing = [...byAccount.keys()].filter((id) => !out.has(id)).slice(0, limit);
+  if (missing.length) {
+    const accs = await db.minecraftAccount.findMany({ where: { id: { in: missing } }, select: { id: true, mcUuid: true } });
+    for (const a of accs) out.set(a.id, { u: a.mcUuid, b: 0, e: byAccount.get(a.id) ?? {} });
+  }
+  return { rows: [...out.values()] };
+}
+
 // ---------------------------------------------------------------------- vouchers
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // no 0/O/1/I
 const block = (n: number) => Array.from({ length: n }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");

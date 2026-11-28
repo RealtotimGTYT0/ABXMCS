@@ -9,7 +9,7 @@ import { ensureMinecraftAccount, normalizeUuid } from "../services/accounts.ts";
 import { adminAdjustTokens } from "../services/admin-tokens.ts";
 import { confirmInGame } from "../services/linking.ts";
 import { recordPlaytime } from "../services/playtime.ts";
-import { getVoteConfig, listVoteSites, recordVote } from "../services/votes.ts";
+import { getVoteConfig, getVoteMode, listVoteSites, recordVote, WEBSITE_SERVICE } from "../services/votes.ts";
 import { createRank, deleteRank, grantRank, listRanks, ranksOf, revokeRank, setRankCommands, updateRank } from "../services/ranks.ts";
 import { listWebAdmins, setWebAdmin } from "../services/web-admins.ts";
 import { createPurchase } from "../services/purchases.ts";
@@ -17,7 +17,7 @@ import { catalog, findAccountByUsername, findAccountByUuid, history, leaderboard
 import { ackReward, claimRewards } from "../services/rewards.ts";
 import { getEarningConfig, resolveEarningRate } from "../services/settings.ts";
 import { getBalance } from "../services/tokens.ts";
-import { adminChangeEventTokens, createVouchers, deleteEvent, eventBalancesOf, eventSnapshot, listEvents, parseEventDate, redeemVoucher, saveEvent, setEventEnabled } from "../services/events.ts";
+import { adminChangeEventTokens, createVouchers, deleteEvent, eventBalancesOf, eventSnapshot, allBalances, listEvents, parseEventDate, redeemVoucher, saveEvent, setEventEnabled } from "../services/events.ts";
 import { setLeaderboardFlag } from "../services/leaderboard-admin.ts";
 import { stripMiniMessage } from "../lib/minimessage.ts";
 import { getShopStatus } from "../services/shop-status.ts";
@@ -78,6 +78,7 @@ const schemas = {
     username: mcName.optional(),
     actorName: z.string().min(1).max(32),
   }),
+  balances: z.object({ limit: z.number().int().min(1).max(10000).default(5000) }),
   top: z.object({ limit: z.number().int().min(1).max(50).default(10) }),
   history: z.object({ mcUuid: uuidStr, limit: z.number().int().min(1).max(50).default(10) }),
   confirm: z.object({ mcUuid: uuidStr, username: mcName, onlineMode: z.boolean(), code: z.string().max(64) }),
@@ -159,6 +160,9 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
   },
 
   async vote(c, b) {
+    // Website-only voting: votes that arrive from vote-list sites (Votifier) are not counted.
+    if ((await getVoteMode(c.db)) === "website" && b.serviceName !== WEBSITE_SERVICE)
+      return { replayed: false, awarded: 0, balance: 0, reason: "DISABLED", mcUuid: "", username: b.username };
     const account = await findAccountByUsername(c.db, b.username);
     if (!account) throw new AppError("NOT_FOUND", "That player has never joined this server, so there is no account to credit");
     const r = await recordVote(c.db, { mcAccountId: account.id, serviceName: b.serviceName, idempotencyKey: b.idempotencyKey, now: c.now });
@@ -167,7 +171,8 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
 
   async "vote/info"(c) {
     const [cfg, sites] = await Promise.all([getVoteConfig(c.db), listVoteSites(c.db)]);
-    return { tokens: cfg.tokens, cooldownHours: cfg.cooldownHours, sites };
+    const mode = await getVoteMode(c.db);
+    return { tokens: cfg.tokens, cooldownHours: cfg.cooldownHours, mode, sites: mode === "website" ? [] : sites };
   },
 
   async playtime(c, b) {
@@ -200,6 +205,8 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
     const list = await eventBalancesOf(c.db, account.id);
     return { events: list.map((e) => ({ ...e, startsAt: e.startsAt.toISOString(), endsAt: e.endsAt.toISOString() })) };
   },
+
+  async balances(c, b) { return allBalances(c.db, b.limit); },
 
   async eventsync(c, b) { return eventSnapshot(c.db, b.mcUuids, b.topSize); },
 

@@ -9,6 +9,34 @@ export const DEFAULT_COOLDOWN_HOURS = 24;
 export const MAX_VOTE_TOKENS = 1000;
 
 export interface VoteConfig { tokens: number; cooldownHours: number }
+
+/** Where players vote: "website" = only the Vote button on this site, "external" = only the vote-list sites (Votifier), "both". */
+export type VoteMode = "website" | "external" | "both";
+export const VOTE_MODE_KEY = "vote.mode";
+export const WEBSITE_SERVICE = "Website";
+export async function getVoteMode(db: Db): Promise<VoteMode> {
+  const v = await getSetting(db, VOTE_MODE_KEY);
+  return v === "external" || v === "both" ? v : "website";
+}
+export async function setVoteMode(db: Db, m: string): Promise<void> {
+  if (m !== "website" && m !== "external" && m !== "both") throw new AppError("VALIDATION", "Unknown voting mode");
+  await setSetting(db, VOTE_MODE_KEY, m);
+}
+
+/** When this player may collect the website vote reward again (null = right now). */
+export async function nextWebsiteVoteAt(db: Db, mcAccountId: string, now: Date = new Date()): Promise<Date | null> {
+  const cfg = await getVoteConfig(db);
+  const last = await db.voteRecord.findFirst({ where: { mcAccountId, serviceName: WEBSITE_SERVICE, tokensAwarded: { gt: 0 } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+  if (!last) return null;
+  const next = new Date(last.createdAt.getTime() + cfg.cooldownHours * 3600_000);
+  return next > now ? next : null;
+}
+
+/** A vote pressed on this website. Refused unless the website is allowed to take votes. Same cooldown and payout rules as any vote. */
+export async function voteOnWebsite(db: Db, mcAccountId: string, idempotencyKey: string, now: Date = new Date()): Promise<VoteResult> {
+  if ((await getVoteMode(db)) === "external") throw new AppError("VALIDATION", "Voting on this website is turned off right now");
+  return recordVote(db, { mcAccountId, serviceName: WEBSITE_SERVICE, idempotencyKey, now });
+}
 export interface VoteSiteInfo { serviceName: string; url: string }
 
 export async function getVoteConfig(db: Db): Promise<VoteConfig> {

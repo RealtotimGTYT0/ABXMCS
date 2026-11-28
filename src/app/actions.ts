@@ -17,14 +17,15 @@ import { findAccountByUsername } from "../services/queries.ts";
 import { revalidatePath } from "next/cache";
 import { ALL_THEMES, isAnimated, setAppearance } from "../services/appearance.ts";
 import { setShopStatus } from "../services/shop-status.ts";
+import { setServerInfo } from "../services/server-info.ts";
 import { flashUrl } from "../lib/flash.ts";
 import { applyTemplate } from "../services/templates.ts";
-import { COLOR_KEYS, deleteCustomTheme, listCustomThemes, mineCookie, parseMine, saveCustomTheme } from "../services/themes.ts";
+import { COLOR_KEYS, deleteCustomTheme, resetBuiltinOverride, saveBuiltinOverride, listCustomThemes, mineCookie, parseMine, saveCustomTheme } from "../services/themes.ts";
 import { deleteCategory, deleteProduct, saveCategory, saveProduct } from "../services/catalog-admin.ts";
 import { createVouchers, deleteEvent, parseEventDate, redeemVoucher, saveEvent, setEventEnabled } from "../services/events.ts";
 import { createRank, deleteRank, updateRank } from "../services/ranks.ts";
 import { saveImage } from "../services/images.ts";
-import { parseVoteSites, replaceVoteSites, setVoteConfig } from "../services/votes.ts";
+import { nextWebsiteVoteAt, parseVoteSites, replaceVoteSites, setVoteConfig, setVoteMode, voteOnWebsite } from "../services/votes.ts";
 import { clearSessionCookies, clientContext, currentAuth, FLASH_COOKIE, guard, safeMessage, setSessionCookies } from "../web/session.ts";
 
 const fail = (to: string, e: unknown): never => redirect(flashUrl(to, "e", safeMessage(e)));
@@ -123,6 +124,41 @@ export async function adminRateAction(form: FormData) {
   redirect(flashUrl("/admin", "ok", message));
 }
 
+export async function websiteVoteAction(form: FormData) {
+  let message = "";
+  try {
+    const ctx = requireLinked(await guard(form));
+    const db = getPrisma();
+    const account = await db.minecraftAccount.findUnique({ where: { userId: ctx.user.id } });
+    if (!account) throw new AppError("ACCOUNT_NOT_LINKED", "Link your Minecraft account first");
+    const key = str(form, "idempotencyKey");
+    if (key.length < 8 || key.length > 100) throw new AppError("VALIDATION", "Please reload the page and try again");
+    const r = await voteOnWebsite(db, account.id, `web-vote-${key}`);
+    if (r.reason === "REWARDED") message = `Thank you for voting! +${r.awarded} token(s). Balance: ${r.balance}`;
+    else if (r.reason === "DISABLED") message = "Thank you for voting! Vote rewards are switched off right now.";
+    else {
+      const next = await nextWebsiteVoteAt(db, account.id);
+      const mins = next ? Math.max(1, Math.ceil((next.getTime() - Date.now()) / 60000)) : 0;
+      message = `You already voted. You can vote again in ${Math.floor(mins / 60)}h ${mins % 60}m.`;
+    }
+  } catch (e) { return fail("/vote", e); }
+  redirect(flashUrl("/vote", "ok", message));
+}
+
+export async function adminServerInfoAction(form: FormData) {
+  let message = "";
+  try {
+    requireAdmin(await guard(form));
+    await setServerInfo(getPrisma(), {
+      javaAddress: str(form, "javaAddress"), bedrockAddress: str(form, "bedrockAddress"),
+      bedrockPort: Number(str(form, "bedrockPort") || "19132"), showStatus: str(form, "showStatus") === "1",
+    });
+    message = "Server info saved";
+  } catch (e) { return fail("/admin", e); }
+  revalidatePath("/");
+  redirect(flashUrl("/admin", "ok", message));
+}
+
 export async function adminVoteAction(form: FormData) {
   let message = "";
   try {
@@ -130,6 +166,7 @@ export async function adminVoteAction(form: FormData) {
     const db = getPrisma();
     const sites = parseVoteSites(str(form, "sites"));
     await setVoteConfig(db, { tokens: Number(str(form, "tokens")), cooldownHours: Number(str(form, "cooldownHours")) });
+    await setVoteMode(db, str(form, "mode"));
     await replaceVoteSites(db, sites);
     message = `Voting saved: ${sites.length} site(s)`;
   } catch (e) { return fail("/admin", e); }
@@ -197,6 +234,27 @@ export async function saveThemeAction(form: FormData) {
   } catch (e) { return fail("/admin/themes", e); }
   revalidatePath("/", "layout");
   redirect(flashUrl("/admin/themes", "ok", msg));
+}
+
+export async function saveBuiltinThemeAction(form: FormData) {
+  let msg = "";
+  try {
+    const ctx = requireAdmin(await guard(form));
+    const id = str(form, "id");
+    await saveBuiltinOverride(getPrisma(), id, Object.fromEntries(COLOR_KEYS.map((k) => [k, str(form, k)])), ALL_THEMES, { actorUserId: ctx.user.id, actorLabel: `web:${ctx.user.minecraftUsername}` });
+    msg = `Colours of "${id}" saved`;
+  } catch (e) { return fail("/admin/themes", e); }
+  revalidatePath("/", "layout");
+  redirect(flashUrl("/admin/themes", "ok", msg));
+}
+
+export async function resetBuiltinThemeAction(form: FormData) {
+  try {
+    const ctx = requireAdmin(await guard(form));
+    await resetBuiltinOverride(getPrisma(), str(form, "id"), { actorUserId: ctx.user.id, actorLabel: `web:${ctx.user.minecraftUsername}` });
+  } catch (e) { return fail("/admin/themes", e); }
+  revalidatePath("/", "layout");
+  redirect(flashUrl("/admin/themes", "ok", "Original colours restored"));
 }
 
 export async function deleteThemeAction(form: FormData) {

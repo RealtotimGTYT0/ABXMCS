@@ -5,7 +5,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * The signature covers the kind, the time and the text, so nobody can type or edit a message in a link, and a link
  * stops showing its message after 10 minutes. Without TOKENSTORE_SERVER_SECRET no message is ever signed or shown.
  */
-export const FLASH_MAX = 200;
+export const FLASH_MAX = 500;
 const MAX_AGE_MS = 10 * 60 * 1000;
 
 const clean = (m: string): string => m.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, " ").replace(/\s+/g, " ").trim().slice(0, FLASH_MAX);

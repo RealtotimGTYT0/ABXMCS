@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { getPrisma } from "../lib/db.ts";
 import { ALL_THEMES, STATIC_THEMES, ANIMATED_THEMES, effectiveTheme, getAppearance, type Appearance } from "../services/appearance.ts";
-import { COLOR_KEYS, COLOR_LABELS, listCustomThemes, parseMine, themeVars } from "../services/themes.ts";
+import { COLOR_KEYS, COLOR_LABELS, type ThemeColors, listBuiltinOverrides, listCustomThemes, parseMine, themeVars } from "../services/themes.ts";
 import { currentAuth, csrfToken } from "../web/session.ts";
 import { logoutAction, setMyThemeAction, setThemeAction } from "./actions.ts";
 
@@ -28,7 +28,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const askedTheme = jar.get("ts_theme")?.value;
   const theme = askedTheme === "mine" && mine ? "mine" : effectiveTheme(askedTheme, look.defaultTheme, isAdmin, customs.map((c) => ({ id: c.id, animated: c.fx !== "none" })));
   const custom = customs.find((c) => c.id === theme);
-  const colors = theme === "mine" ? mine : custom?.colors;
+  const overrides: Record<string, ThemeColors> = await listBuiltinOverrides(getPrisma()).catch(() => ({}));
+  const colors = theme === "mine" ? mine : custom?.colors ?? overrides[theme];
   const htmlStyle = colors ? (themeVars(colors, custom ? { fx1: custom.fx1, fx2: custom.fx2 } : undefined) as CSSProperties) : undefined;
   const editColors = mine ?? custom?.colors ?? { bg: "#0f1115", card: "#181b22", line: "#2f3542", text: "#f2f4f8", muted: "#8b93a7", accent: "#fbbf24" };
   const bgStyle = look.backgroundUrl ? ({ "--bg-image": `url("${look.backgroundUrl}")` } as CSSProperties) : undefined;

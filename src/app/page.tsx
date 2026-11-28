@@ -6,6 +6,7 @@ import { getEarningConfig } from "../services/settings.ts";
 import { topRankNames } from "../services/ranks.ts";
 import { TEMPLATES, getTemplate } from "../services/templates.ts";
 import { Rich } from "./Rich.tsx";
+import { ServerInfo } from "./ServerInfo.tsx";
 
 const delay = (s: number) => ({ "--d": `${s}s` }) as CSSProperties;
 const MEDALS = ["#fbbf24", "#cbd5e1", "#d97706"];   // gold, silver, bronze
@@ -69,6 +70,8 @@ export default async function Home() {
         </div>
         <Coin glyph={t.coin} />
       </section>
+
+      <ServerInfo />
 
       <section>
         <h2 className="mb-4 text-center text-sm font-semibold uppercase tracking-widest text-zinc-400 rise" style={delay(0)}>How it works</h2>

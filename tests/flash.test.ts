@@ -31,9 +31,9 @@ describe("signed address-bar messages", () => {
     expect(verifyFlash("e", ok.e, ok.ts, ok.sig, now)).toBe("Fresh");
   });
   it("cleans control characters and long text before signing", () => {
-    const p = parse(flashUrl("/", "ok", "a\u0000b\n\nc" + "x".repeat(400)));
+    const p = parse(flashUrl("/", "ok", "a\u0000b\n\nc" + "x".repeat(700)));
     const m = verifyFlash("ok", p.ok, p.ts, p.sig)!;
-    expect(m.length).toBeLessThanOrEqual(200);
+    expect(m.length).toBeLessThanOrEqual(500);
     expect(m).not.toMatch(/[\u0000-\u001f]/);
   });
   it("without a secret no signature is made, so nothing can verify", () => {

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, key, makeAccount, makeCategory, type TestDb } from "./helpers/db.ts";
-import { eventSnapshot, adminChangeEventTokens, createVouchers, deleteEvent, eventBalancesOf, parseEventDate, redeemVoucher, saveEvent, setEventEnabled } from "../src/services/events.ts";
+import { allBalances, eventSnapshot, adminChangeEventTokens, createVouchers, deleteEvent, eventBalancesOf, parseEventDate, redeemVoucher, saveEvent, setEventEnabled } from "../src/services/events.ts";
 import { saveProduct } from "../src/services/catalog-admin.ts";
 import { cancelPurchase, createPurchase } from "../src/services/purchases.ts";
 import { catalog } from "../src/services/queries.ts";
@@ -150,5 +150,19 @@ describe("event snapshot for the plugin's placeholders", () => {
     expect(snap.balances[hidden.mcUuid]).toBeUndefined();                     // only players that were asked about
     expect((await eventSnapshot(t.prisma, [], 0)).events.find((e) => e.slug === "snapshot")!.top).toEqual([]);
     void snapEvent;
+  });
+});
+
+describe("all balances (for leaderboard plugins that ask about offline players)", () => {
+  it("lists everybody's tokens and event tokens by uuid", async () => {
+    const a = await makeAccount(t.prisma, { balance: 30 });
+    const b = await makeAccount(t.prisma, { balance: 0 });
+    const ev = await live("everyone");
+    await t.prisma.eventBalance.create({ data: { mcAccountId: b.id, eventId: ev.id, balance: 9 } });
+    const rows = (await allBalances(t.prisma, 5000)).rows;
+    const ra = rows.find((r) => r.u === a.mcUuid)!, rb = rows.find((r) => r.u === b.mcUuid)!;
+    expect(ra.b).toBe(30);
+    expect(rb.e).toEqual({ everyone: 9 });
+    expect((await allBalances(t.prisma, 1)).rows.length).toBeLessThanOrEqual(2);
   });
 });
