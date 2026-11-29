@@ -4,11 +4,13 @@ import { csrfToken, currentAuth } from "../../web/session.ts";
 import { eventBalancesOf, listEvents } from "../../services/events.ts";
 import { redeemVoucherAction } from "../actions.ts";
 import { Notice } from "../Notice.tsx";
+import { decodeVoucherParam } from "../../lib/voucher-link.ts";
 
 const when = (d: Date) => d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
 
-export default async function Events({ searchParams }: { searchParams: Promise<{ e?: string; ok?: string }> }) {
-  const { e, ok } = await searchParams;
+export default async function Events({ searchParams }: { searchParams: Promise<{ e?: string; ok?: string; ac?: string }> }) {
+  const { e, ok, ac } = await searchParams;
+  const fromLink = decodeVoucherParam(ac);
   const db = getPrisma();
   const auth = await currentAuth();
   const acct = auth?.user.status === "ACTIVE" ? await db.minecraftAccount.findUnique({ where: { userId: auth.user.id } }) : null;
@@ -32,8 +34,9 @@ export default async function Events({ searchParams }: { searchParams: Promise<{
       {auth && acct ? (
         <form action={redeemVoucherAction} className="card flex flex-wrap items-end gap-3">
           <input type="hidden" name="_csrf" value={csrf} />
-          <div className="grow"><label className="label" htmlFor="code">Event voucher code</label><input id="code" name="code" className="input font-mono" placeholder="HALLOWEENV-XXXX-XXXX" required maxLength={64} autoComplete="off" /></div>
+          <div className="grow"><label className="label" htmlFor="code">Event voucher code</label><input id="code" name="code" className="input font-mono" placeholder="HALLOWEENV-XXXX-XXXX" defaultValue={fromLink ?? undefined} required maxLength={64} autoComplete="off" /></div>
           <button className="btn">Redeem</button>
+          {fromLink && <p className="w-full text-sm text-emerald-400">Code filled in from your link. Press Redeem to use it.</p>}
         </form>
       ) : <p className="text-sm text-zinc-400">{auth ? <>Link your Minecraft account to redeem vouchers: <Link href="/link">link now</Link>.</> : <><Link href="/login">Sign in</Link> to redeem a voucher.</>}</p>}
     </div>

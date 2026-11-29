@@ -5,6 +5,9 @@ import { listEvents, listVouchers } from "../../../services/events.ts";
 import { deleteEventAction, makeVouchersAction, saveEventAction, toggleEventAction } from "../../actions.ts";
 import { AdminNav } from "../AdminNav.tsx";
 import { Notice } from "../../Notice.tsx";
+import { CopyButton } from "../../CopyButton.tsx";
+import { headers } from "next/headers";
+import { voucherLink } from "../../../lib/voucher-link.ts";
 
 type Ev = Awaited<ReturnType<typeof listEvents>>[number];
 const local = (d: Date) => d.toISOString().slice(0, 16);   // shown and entered in UTC
@@ -32,6 +35,8 @@ export default async function AdminEvents({ searchParams }: { searchParams: Prom
   if (auth.user.role !== "ADMIN" || auth.user.status !== "ACTIVE") notFound();
   const sp = await searchParams;
   const csrf = await csrfToken();
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "localhost"}`;
   const db = getPrisma();
   const events = await listEvents(db);
   const vouchers = new Map(await Promise.all(events.map(async (e) => [e.slug, (await listVouchers(db, e.slug, 200)).filter((v) => !v.redeemedAt)] as const)));
@@ -57,8 +62,9 @@ export default async function AdminEvents({ searchParams }: { searchParams: Prom
                 <button className="btn">Make voucher codes</button>
               </form>
               {(vouchers.get(e.slug) ?? []).length > 0 && (
-                <div><label className="label">Unused codes (hide them in chests, crates or quests, or hand them out). Each works once.</label>
-                  <textarea readOnly rows={Math.min(10, (vouchers.get(e.slug) ?? []).length)} className="input font-mono text-xs" defaultValue={(vouchers.get(e.slug) ?? []).map((v) => `${v.code}  (${v.tokens})`).join("\n")} /></div>)}
+                <div><label className="label">Unused codes (hide them in chests, crates or quests, or hand them out). Each works once. The link fills the code in for the player.</label>
+                  <ul className="space-y-1">{(vouchers.get(e.slug) ?? []).map((v) => { const link = voucherLink(origin, v.code); return (
+                    <li key={v.code} className="flex flex-wrap items-center gap-2 text-xs"><code className="font-mono text-amber-400">{v.code}</code><span className="text-zinc-500">({v.tokens})</span><code className="break-all text-zinc-400">{link}</code><CopyButton text={link} /></li>); })}</ul></div>)}
               <div className="flex gap-3">
                 <form action={toggleEventAction}><input type="hidden" name="_csrf" value={csrf} /><input type="hidden" name="slug" value={e.slug} /><input type="hidden" name="enabled" value={e.enabled ? "0" : "1"} /><button className="btn-ghost">{e.enabled ? "Switch off" : "Switch on"}</button></form>
                 <form action={deleteEventAction}><input type="hidden" name="_csrf" value={csrf} /><input type="hidden" name="slug" value={e.slug} /><button className="btn-danger">Delete (only if unused)</button></form>

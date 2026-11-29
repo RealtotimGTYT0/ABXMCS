@@ -21,6 +21,7 @@ import { adminChangeEventTokens, createVouchers, deleteEvent, eventBalancesOf, e
 import { setLeaderboardFlag } from "../services/leaderboard-admin.ts";
 import { stripMiniMessage } from "../lib/minimessage.ts";
 import { recordCheck } from "../services/uptime.ts";
+import { addLines, claimCommands, nextPollSeconds, recordResults } from "../services/console.ts";
 import { getShopStatus } from "../services/shop-status.ts";
 
 /**
@@ -78,6 +79,11 @@ const schemas = {
     amount: z.number().int().optional(),
     username: mcName.optional(),
     actorName: z.string().min(1).max(32),
+  }),
+  console: z.object({
+    lines: z.array(z.object({ at: isoDate.optional(), level: z.string().max(12), text: z.string().max(4000) })).max(300).default([]),
+    results: z.array(z.object({ id: z.string().uuid(), ok: z.boolean(), error: z.string().max(500).optional() })).max(20).default([]),
+    wantCommands: z.boolean().default(true),
   }),
   heartbeat: z.object({ players: z.number().int().min(0).max(100000), maxPlayers: z.number().int().min(0).max(100000), tps: z.number().min(0).max(1000).optional() }),
   balances: z.object({ limit: z.number().int().min(1).max(10000).default(5000) }),
@@ -208,6 +214,12 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
     return { events: list.map((e) => ({ ...e, startsAt: e.startsAt.toISOString(), endsAt: e.endsAt.toISOString() })) };
   },
 
+  async console(c, b) {
+    await addLines(c.db, b.lines);
+    await recordResults(c.db, b.results);
+    const commands = b.wantCommands ? await claimCommands(c.db) : [];
+    return { commands, nextSeconds: await nextPollSeconds(c.db) };
+  },
   async heartbeat(c, b) { await recordCheck(c.db, { source: "PLUGIN", up: true, players: b.players, maxPlayers: b.maxPlayers, tps: b.tps }); return { ok: true }; },
 
   async balances(c, b) { return allBalances(c.db, b.limit); },

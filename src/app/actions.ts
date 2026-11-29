@@ -4,6 +4,7 @@ import { setSetting } from "../services/settings.ts";
 import { LB_LINKED_ONLY_KEY } from "../services/queries.ts";
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
+import { queueCommand, setCommandsAllowed } from "../services/console.ts";
 import { redirect } from "next/navigation";
 import { getPrisma } from "../lib/db.ts";
 import { AppError } from "../lib/errors.ts";
@@ -146,6 +147,28 @@ export async function websiteVoteAction(form: FormData) {
     }
   } catch (e) { return fail("/vote", e); }
   redirect(flashUrl("/vote", "ok", message));
+}
+
+export async function consoleCommandAction(form: FormData): Promise<{ ok: boolean; message: string }> {
+  try {
+    const ctx = requireAdmin(await guard(form));
+    const { ip } = await clientContext();
+    const row = await queueCommand(getPrisma(), str(form, "command"), { ...actorOf(ctx), ip });
+    return { ok: true, message: `Sent to the server: ${row.command}` };
+  } catch (e) {
+    return { ok: false, message: safeMessage(e) };
+  }
+}
+
+export async function consoleSwitchAction(form: FormData) {
+  let msg = "";
+  try {
+    const ctx = requireAdmin(await guard(form));
+    const on = form.get("enabled") === "1";
+    await setCommandsAllowed(getPrisma(), on, actorOf(ctx));
+    msg = on ? "Commands from the website are ON" : "Commands from the website are OFF (you can still read the log)";
+  } catch (e) { return fail("/admin/console", e); }
+  redirect(flashUrl("/admin/console", "ok", msg));
 }
 
 export async function probeNowAction(form: FormData) {
