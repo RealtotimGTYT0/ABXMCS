@@ -17,6 +17,9 @@ import { findAccountByUsername } from "../services/queries.ts";
 import { revalidatePath } from "next/cache";
 import { ALL_THEMES, isAnimated, setAppearance } from "../services/appearance.ts";
 import { setShopStatus } from "../services/shop-status.ts";
+import { runProbe } from "../services/uptime.ts";
+import { getServerInfo } from "../services/server-info.ts";
+import { clearSkin, setSkin } from "../services/skins.ts";
 import { setServerInfo } from "../services/server-info.ts";
 import { flashUrl } from "../lib/flash.ts";
 import { applyTemplate } from "../services/templates.ts";
@@ -143,6 +146,38 @@ export async function websiteVoteAction(form: FormData) {
     }
   } catch (e) { return fail("/vote", e); }
   redirect(flashUrl("/vote", "ok", message));
+}
+
+export async function probeNowAction(form: FormData) {
+  let message = "";
+  try {
+    requireAdmin(await guard(form));
+    const db = getPrisma();
+    const info = await getServerInfo(db);
+    if (!info.javaAddress && !info.bedrockAddress) throw new AppError("VALIDATION", "Set the server address first (Admin > Overview > Server address)");
+    const r = await runProbe(db, info);
+    const w = (v: boolean | null) => (v === null ? "not set" : v ? "online" : "OFFLINE");
+    message = `Checked${r.throttled ? " (a check just ran, showing its result)" : ""}: Java ${w(r.java)}, Bedrock ${w(r.bedrock)}`;
+  } catch (e) { return fail("/admin/uptime", e); }
+  redirect(flashUrl("/admin/uptime", "ok", message));
+}
+
+export async function saveSkinAction(form: FormData) {
+  let message = "";
+  try {
+    const ctx = requireLinked(await guard(form));
+    const db = getPrisma();
+    const account = await db.minecraftAccount.findUnique({ where: { userId: ctx.user.id } });
+    if (!account) throw new AppError("ACCOUNT_NOT_LINKED", "Link your Minecraft account first");
+    if (str(form, "remove") === "1") { await clearSkin(db, account.id); message = "Skin removed"; }
+    else {
+      const type = str(form, "type") === "URL" ? "URL" : "MOJANG";
+      await setSkin(db, account.id, { type, value: str(form, "value") });
+      message = "Skin saved. It now shows next to you on the leaderboard.";
+    }
+  } catch (e) { return fail("/account", e); }
+  revalidatePath("/");
+  redirect(flashUrl("/account", "ok", message));
 }
 
 export async function adminServerInfoAction(form: FormData) {

@@ -20,6 +20,7 @@ import { getBalance } from "../services/tokens.ts";
 import { adminChangeEventTokens, createVouchers, deleteEvent, eventBalancesOf, eventSnapshot, allBalances, listEvents, parseEventDate, redeemVoucher, saveEvent, setEventEnabled } from "../services/events.ts";
 import { setLeaderboardFlag } from "../services/leaderboard-admin.ts";
 import { stripMiniMessage } from "../lib/minimessage.ts";
+import { recordCheck } from "../services/uptime.ts";
 import { getShopStatus } from "../services/shop-status.ts";
 
 /**
@@ -78,6 +79,7 @@ const schemas = {
     username: mcName.optional(),
     actorName: z.string().min(1).max(32),
   }),
+  heartbeat: z.object({ players: z.number().int().min(0).max(100000), maxPlayers: z.number().int().min(0).max(100000), tps: z.number().min(0).max(1000).optional() }),
   balances: z.object({ limit: z.number().int().min(1).max(10000).default(5000) }),
   top: z.object({ limit: z.number().int().min(1).max(50).default(10) }),
   history: z.object({ mcUuid: uuidStr, limit: z.number().int().min(1).max(50).default(10) }),
@@ -205,6 +207,8 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
     const list = await eventBalancesOf(c.db, account.id);
     return { events: list.map((e) => ({ ...e, startsAt: e.startsAt.toISOString(), endsAt: e.endsAt.toISOString() })) };
   },
+
+  async heartbeat(c, b) { await recordCheck(c.db, { source: "PLUGIN", up: true, players: b.players, maxPlayers: b.maxPlayers, tps: b.tps }); return { ok: true }; },
 
   async balances(c, b) { return allBalances(c.db, b.limit); },
 

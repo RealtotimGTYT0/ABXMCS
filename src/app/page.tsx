@@ -6,6 +6,8 @@ import { getEarningConfig } from "../services/settings.ts";
 import { topRankNames } from "../services/ranks.ts";
 import { TEMPLATES, getTemplate } from "../services/templates.ts";
 import { Rich } from "./Rich.tsx";
+import { SkinHead } from "./SkinHead.tsx";
+import { skinVersions } from "../services/skins.ts";
 import { ServerInfo } from "./ServerInfo.tsx";
 
 const delay = (s: number) => ({ "--d": `${s}s` }) as CSSProperties;
@@ -42,6 +44,8 @@ export default async function Home() {
   ]);
   const t = tpl ?? TEMPLATES[0]!;
   const accts = rows.length ? await db.minecraftAccount.findMany({ where: { username: { in: rows.map((r) => r.username) } }, select: { id: true, username: true } }).catch(() => []) : [];
+  const skins = await skinVersions(db, accts.map((a) => a.id)).catch(() => new Map<string, number>());
+  const skinOf = (u: string) => { const a = accts.find((x) => x.username === u); return a ? { id: a.id, v: skins.get(a.id) } : null; };
   const ranks = await topRankNames(db, accts.map((a) => a.id)).catch(() => new Map<string, string>());
   const rankOf = (u: string) => { const a = accts.find((x) => x.username === u); return a ? ranks.get(a.id) : undefined; };
   const minutes = Math.round(cfg.secondsPerToken / 60);
@@ -93,6 +97,7 @@ export default async function Home() {
               <li key={r.rank} className="lb-row" style={delay(.15 + i * .06)}>
                 <span className="flex items-center gap-2">
                   <span className="medal" style={i < 3 ? { background: MEDALS[i], color: "#1a1a1a" } : undefined}>{r.rank}</span>
+                  {skinOf(r.username) && <SkinHead id={skinOf(r.username)!.id} v={skinOf(r.username)!.v} size={22} />}
                   {rankOf(r.username) && <Rich text={rankOf(r.username)!} />} <span>{r.username}</span>
                 </span>
                 <span className="font-semibold text-amber-400">{r.balance}</span>
