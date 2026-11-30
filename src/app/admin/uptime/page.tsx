@@ -47,12 +47,33 @@ export default async function AdminUptime({ searchParams }: { searchParams: Prom
   if (auth.user.role !== "ADMIN" || auth.user.status !== "ACTIVE") notFound();
   const { e, ok } = await searchParams;
   const db = getPrisma();
-  const [info, plugin, java, bedrock] = await Promise.all([getServerInfo(db), overview(db, "PLUGIN"), overview(db, "JAVA"), overview(db, "BEDROCK")]);
-  const csrf = await csrfToken();
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "your-site";
-  const key = probeToken();
-  const probeUrl = key ? `${h.get("x-forwarded-proto") ?? "https"}://${host}/api/uptime/probe?key=${key}` : null;
+  let data, csrf, probeUrl: string | null;
+  try {
+    data = await Promise.all([getServerInfo(db), overview(db, "PLUGIN"), overview(db, "JAVA"), overview(db, "BEDROCK")]);
+    csrf = await csrfToken();
+    const h = await headers();
+    const host = h.get("x-forwarded-host") ?? h.get("host") ?? "your-site";
+    const key = probeToken();
+    probeUrl = key ? `${h.get("x-forwarded-proto") ?? "https"}://${host}/api/uptime/probe?key=${key}` : null;
+  } catch (err) {
+    // Most often the database update for this page has not been run yet. Say so instead of showing an error screen.
+    const text = err instanceof Error ? err.message : String(err);
+    const missing = /uptime_checks|P2021|does not exist|relation/i.test(text);
+    return (
+      <div className="space-y-6">
+        <AdminNav current="uptime" />
+        <h1 className="text-2xl font-bold">Uptime monitor</h1>
+        <section className="card space-y-2">
+          <h2 className="font-semibold text-red-400">The uptime page could not read its data</h2>
+          {missing
+            ? <p className="text-sm">The database does not have the uptime table yet. Run the database update once, then reload this page: <code className="text-amber-400">npx prisma migrate deploy</code> (with <code>DATABASE_URL</code> set to the same database this website uses). <a className="underline" href="/admin/health">Admin &gt; Health</a> shows which database that is and what is missing.</p>
+            : <p className="text-sm text-zinc-400">The database answered with an error. Check that the website can reach it, then reload.</p>}
+          <p className="break-all text-xs text-zinc-500">Technical detail: {text.replace(/\s+/g, " ").slice(0, 300)}</p>
+        </section>
+      </div>
+    );
+  }
+  const [info, plugin, java, bedrock] = data;
   return (
     <div className="space-y-6">
       <AdminNav current="uptime" />

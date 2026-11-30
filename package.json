@@ -1,6 +1,6 @@
 {
   "name": "tokenstore-web",
-  "version": "4.5.0",
+  "version": "4.7.2",
   "scripts": {
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
@@ -12,7 +12,7 @@
     "test:watch": "vitest",
     "admin:promote": "tsx scripts/promote-admin.ts",
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && node scripts/migrate-on-build.mjs && next build",
     "start": "next start",
     "prebuild": "node scripts/check-files.mjs"
   },

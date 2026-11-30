@@ -111,7 +111,8 @@ export async function feed(db: Db, after: bigint, now: Date = new Date()): Promi
   else rows = await db.consoleLine.findMany({ where: { id: { gt: after } }, orderBy: { id: "asc" }, take: 500 });
   const cmds = await db.consoleCommand.findMany({ orderBy: { createdAt: "desc" }, take: 12 });
   const lastLine = rows.length ? rows[rows.length - 1]!.id : after;
-  const hb = await db.uptimeCheck.findFirst({ where: { source: "PLUGIN" }, orderBy: { at: "desc" }, select: { at: true } });
+  // the "server online" light borrows the uptime heartbeat; if that table is missing the console must still work
+  const hb = await db.uptimeCheck.findFirst({ where: { source: "PLUGIN" }, orderBy: { at: "desc" }, select: { at: true } }).catch(() => null);
   return {
     lines: rows.map((r) => ({ id: r.id.toString(), at: r.at.toISOString(), level: r.level, text: r.text })),
     commands: cmds.map((c) => ({ id: c.id, command: c.command, by: c.createdBy.replace(/^web:/, ""), status: c.status, at: c.createdAt.toISOString(), error: c.error })),

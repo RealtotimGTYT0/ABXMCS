@@ -58,7 +58,7 @@ describe("check address", () => {
   });
   it("records a probe and refuses to run again within 20 seconds", async () => {
     const now = new Date("2026-11-29T13:00:00Z");
-    const info = { javaAddress: "10.0.0.1", bedrockAddress: "", bedrockPort: 19132, showStatus: true };   // private address: answers "offline" without any network
+    const info = { javaAddress: "10.0.0.1", bedrockAddress: "", bedrockPort: 19132, showStatus: true, bedrockConnectUrl: "", motd: "" };   // private address: answers "offline" without any network
     const a = await runProbe(t.prisma, info, now);
     expect(a).toMatchObject({ java: false, bedrock: null, throttled: false });
     const b = await runProbe(t.prisma, info, new Date(now.getTime() + 5000));

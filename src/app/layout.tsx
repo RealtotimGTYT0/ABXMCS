@@ -7,6 +7,7 @@ import { getPrisma } from "../lib/db.ts";
 import { ALL_THEMES, STATIC_THEMES, ANIMATED_THEMES, effectiveTheme, getAppearance, type Appearance } from "../services/appearance.ts";
 import { COLOR_KEYS, COLOR_LABELS, type ThemeColors, listBuiltinOverrides, listCustomThemes, parseMine, themeVars } from "../services/themes.ts";
 import { currentAuth, csrfToken } from "../web/session.ts";
+import { Announcements } from "./Announcements.tsx";
 import { logoutAction, setMyThemeAction, setThemeAction } from "./actions.ts";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -46,6 +47,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <Link href="/shop">Shop</Link>
             <Link href="/vote">Vote</Link>
             <Link href="/events">Events</Link>
+            <Link href="/news">News</Link>
             <span className="flex-1" />
             <details className="relative">
               <summary className="btn-ghost cursor-pointer list-none">Theme</summary>
@@ -81,6 +83,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             )}
           </nav>
         </header>
+        <Announcements />
         <main className="mx-auto max-w-4xl px-4 py-8">{children}</main>
       </body>
     </html>

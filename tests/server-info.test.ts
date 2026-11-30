@@ -39,9 +39,9 @@ describe("server address and live status", () => {
     for (const bad of ["", "http://x.com", "a b", "x.com:0", "x.com:99999", "bad_host.com", "x.com/evil"]) expect(() => parseAddress(bad, 25565), bad).toThrow();
   });
   it("saves and reads the settings, with defaults", async () => {
-    expect(await getServerInfo(t.prisma)).toEqual({ javaAddress: "", bedrockAddress: "", bedrockPort: 19132, showStatus: true });
-    await setServerInfo(t.prisma, { javaAddress: "play.example.com", bedrockAddress: "bedrock.example.com", bedrockPort: 19133, showStatus: false });
-    expect(await getServerInfo(t.prisma)).toEqual({ javaAddress: "play.example.com", bedrockAddress: "bedrock.example.com", bedrockPort: 19133, showStatus: false });
+    expect(await getServerInfo(t.prisma)).toEqual({ javaAddress: "", bedrockAddress: "", bedrockPort: 19132, showStatus: true, bedrockConnectUrl: "", motd: "" });
+    await setServerInfo(t.prisma, { javaAddress: "play.example.com", bedrockAddress: "bedrock.example.com", bedrockPort: 19133, showStatus: false, bedrockConnectUrl: "", motd: "" });
+    expect(await getServerInfo(t.prisma)).toEqual({ javaAddress: "play.example.com", bedrockAddress: "bedrock.example.com", bedrockPort: 19133, showStatus: false, bedrockConnectUrl: "", motd: "" });
     await expect(setServerInfo(t.prisma, { javaAddress: "bad address", bedrockAddress: "", bedrockPort: 19132, showStatus: true })).rejects.toMatchObject({ code: "VALIDATION" });
     await expect(setServerInfo(t.prisma, { javaAddress: "", bedrockAddress: "x.com:19132", bedrockPort: 19132, showStatus: true })).rejects.toMatchObject({ code: "VALIDATION" });
     await expect(setServerInfo(t.prisma, { javaAddress: "", bedrockAddress: "", bedrockPort: 0, showStatus: true })).rejects.toMatchObject({ code: "VALIDATION" });
@@ -52,7 +52,7 @@ describe("server address and live status", () => {
   });
   it("reads a Java server's status", async () => {
     const s = await fakeJava({ version: { name: "Paper 26.3" }, players: { online: 7, max: 100 }, description: { text: "Hello ", extra: [{ text: "world" }] } });
-    expect(await pingJava("127.0.0.1", s.port, { allowPrivate: true })).toEqual({ online: true, players: 7, max: 100, version: "Paper 26.3", motd: "Hello world" });
+    expect(await pingJava("127.0.0.1", s.port, { allowPrivate: true })).toMatchObject({ online: true, players: 7, max: 100, version: "Paper 26.3", motd: "Hello world", motdRich: expect.any(Array) });
     s.close();
   });
   it("says offline for nothing listening, bad answers, and private addresses", async () => {
@@ -62,7 +62,7 @@ describe("server address and live status", () => {
   });
   it("reads a Bedrock server's status", async () => {
     const s = await fakeBedrock("MCPE;My Bedrock;800;1.21;3;50;123;World;Survival;1;19132;19133;");
-    expect(await pingBedrock("127.0.0.1", s.port, { allowPrivate: true })).toEqual({ online: true, motd: "My Bedrock", version: "1.21", players: 3, max: 50 });
+    expect(await pingBedrock("127.0.0.1", s.port, { allowPrivate: true })).toMatchObject({ online: true, motd: "My Bedrock World", motdRich: expect.any(Array), version: "1.21", players: 3, max: 50 });
     s.close();
   });
 });

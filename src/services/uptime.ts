@@ -84,12 +84,19 @@ export function incidents(states: State[], nowIdx: number): Incident[] {
   return out.reverse();
 }
 
+/** Plain Prisma reads, grouped here in code (no hand-written SQL, so nothing depends on the database's time zone or driver quirks). */
 async function bucketMap(db: Db, source: Source, from: Date): Promise<Map<number, boolean>> {
-  const rows = await db.$queryRaw<{ b: number; up: boolean }[]>`
-    -- at::timestamp = the wall-clock value the driver wrote/reads, so it matches Prisma whatever the DB time zone is
-    SELECT floor(extract(epoch from at::timestamp) * 1000 / ${BUCKET_MS})::float8 AS b, bool_or(up) AS up
-      FROM uptime_checks WHERE source = ${source} AND at >= ${from} GROUP BY 1`;
-  return new Map(rows.map((r) => [Number(r.b), r.up]));
+  const map = new Map<number, boolean>();
+  let cursor: bigint | null = null;
+  for (;;) {
+    const rows: { id: bigint; at: Date; up: boolean }[] = await db.uptimeCheck.findMany({
+      where: { source, at: { gte: from }, ...(cursor !== null ? { id: { gt: cursor } } : {}) },
+      select: { id: true, at: true, up: true }, orderBy: { id: "asc" }, take: 10_000,
+    });
+    for (const r of rows) { const k = Math.floor(r.at.getTime() / BUCKET_MS); map.set(k, (map.get(k) ?? false) || r.up); }
+    if (rows.length < 10_000) return map;
+    cursor = rows[rows.length - 1]!.id;
+  }
 }
 
 export interface SourceView {

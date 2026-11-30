@@ -5,6 +5,7 @@ import { LB_LINKED_ONLY_KEY } from "../services/queries.ts";
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { queueCommand, setCommandsAllowed } from "../services/console.ts";
+import { deleteAnnouncement, deletePost, savePost, saveAnnouncement, setAnnouncementActive } from "../services/news.ts";
 import { redirect } from "next/navigation";
 import { getPrisma } from "../lib/db.ts";
 import { AppError } from "../lib/errors.ts";
@@ -171,6 +172,42 @@ export async function consoleSwitchAction(form: FormData) {
   redirect(flashUrl("/admin/console", "ok", msg));
 }
 
+export async function postSaveAction(form: FormData) {
+  let message = "";
+  try {
+    const ctx = requireAdmin(await guard(form));
+    const a = actorOf(ctx);
+    await savePost(getPrisma(), str(form, "id") || null, { kind: str(form, "kind"), title: str(form, "title"), body: str(form, "body"), pinned: form.get("pinned") === "1", published: form.get("published") === "1" }, a);
+    message = str(form, "id") ? "Post saved" : "Post created";
+  } catch (e) { return fail("/admin/news", e); }
+  revalidatePath("/news");
+  redirect(flashUrl("/admin/news", "ok", message));
+}
+
+export async function postDeleteAction(form: FormData) {
+  try { const ctx = requireAdmin(await guard(form)); await deletePost(getPrisma(), str(form, "id"), actorOf(ctx)); } catch (e) { return fail("/admin/news", e); }
+  revalidatePath("/news");
+  redirect(flashUrl("/admin/news", "ok", "Post deleted"));
+}
+
+export async function announcementSaveAction(form: FormData) {
+  try {
+    const ctx = requireAdmin(await guard(form));
+    await saveAnnouncement(getPrisma(), { text: str(form, "text"), style: str(form, "style"), active: form.get("active") === "1", startsAt: str(form, "startsAt"), endsAt: str(form, "endsAt") }, actorOf(ctx));
+  } catch (e) { return fail("/admin/news", e); }
+  redirect(flashUrl("/admin/news", "ok", "Announcement added"));
+}
+
+export async function announcementToggleAction(form: FormData) {
+  try { const ctx = requireAdmin(await guard(form)); await setAnnouncementActive(getPrisma(), str(form, "id"), form.get("active") === "1", actorOf(ctx)); } catch (e) { return fail("/admin/news", e); }
+  redirect(flashUrl("/admin/news", "ok", "Announcement updated"));
+}
+
+export async function announcementDeleteAction(form: FormData) {
+  try { const ctx = requireAdmin(await guard(form)); await deleteAnnouncement(getPrisma(), str(form, "id"), actorOf(ctx)); } catch (e) { return fail("/admin/news", e); }
+  redirect(flashUrl("/admin/news", "ok", "Announcement deleted"));
+}
+
 export async function probeNowAction(form: FormData) {
   let message = "";
   try {
@@ -210,6 +247,7 @@ export async function adminServerInfoAction(form: FormData) {
     await setServerInfo(getPrisma(), {
       javaAddress: str(form, "javaAddress"), bedrockAddress: str(form, "bedrockAddress"),
       bedrockPort: Number(str(form, "bedrockPort") || "19132"), showStatus: str(form, "showStatus") === "1",
+      bedrockConnectUrl: str(form, "bedrockConnectUrl"), motd: str(form, "motd"),
     });
     message = "Server info saved";
   } catch (e) { return fail("/admin", e); }

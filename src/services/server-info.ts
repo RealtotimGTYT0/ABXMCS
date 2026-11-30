@@ -3,14 +3,32 @@ import dns from "node:dns/promises";
 import net from "node:net";
 import type { Db } from "../lib/db.ts";
 import { AppError } from "../lib/errors.ts";
+import { motdSegments } from "../lib/motd.ts";
+import type { Segment } from "../lib/minimessage.ts";
 import { getSetting, setSetting } from "./settings.ts";
 
-export const SERVER_KEYS = { java: "server.java_address", bedrock: "server.bedrock_address", bedrockPort: "server.bedrock_port", status: "server.show_status" } as const;
+export const SERVER_KEYS = { java: "server.java_address", bedrock: "server.bedrock_address", bedrockPort: "server.bedrock_port", status: "server.show_status", connectUrl: "server.bedrock_connect_url", motd: "server.motd" } as const;
 export const DEFAULT_JAVA_PORT = 25565;
 export const DEFAULT_BEDROCK_PORT = 19132;
 
-export interface ServerInfo { javaAddress: string; bedrockAddress: string; bedrockPort: number; showStatus: boolean }
-export interface PingResult { online: boolean; players?: number; max?: number; version?: string; motd?: string }
+export interface ServerInfo { javaAddress: string; bedrockAddress: string; bedrockPort: number; showStatus: boolean; bedrockConnectUrl: string; motd: string }
+export interface PingResult { online: boolean; players?: number; max?: number; version?: string; motd?: string; motdRich?: Segment[] }
+
+/** The link behind the "Connect on Bedrock" button. An admin-typed link wins; otherwise Minecraft's "add this server" link is built from the address and port. */
+export function bedrockConnectLink(info: Pick<ServerInfo, "bedrockAddress" | "bedrockPort" | "bedrockConnectUrl">): string | null {
+  if (info.bedrockConnectUrl) return info.bedrockConnectUrl;
+  if (!info.bedrockAddress) return null;
+  return `minecraft://?addExternalServer=${encodeURIComponent(info.bedrockAddress)}|${info.bedrockAddress}:${info.bedrockPort}`;
+}
+
+/** A link an admin typed for the button: only minecraft:// or http(s):// (never javascript: and the like). Empty means "make one for me". */
+export function validateConnectUrl(raw: string): string {
+  const u = raw.trim().replace(/ /g, "%20");   // a name like "AB Blitz" is fine; spaces become %20
+  if (!u) return "";
+  if (u.length > 300 || /[\s\u0000-\u001f\u007f<>"']/.test(u)) throw new AppError("VALIDATION", "That connect link has spaces or odd characters in it");
+  if (!/^(minecraft|https?):\/\/[^/\s]/i.test(u) && !/^minecraft:\/\/\?/i.test(u)) throw new AppError("VALIDATION", "The connect link must start with minecraft:// (or https://)");
+  return u;
+}
 
 const HOST = /^(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?)*$/;
 
@@ -31,10 +49,12 @@ export async function getServerInfo(db: Db): Promise<ServerInfo> {
     bedrockAddress: (await getSetting(db, SERVER_KEYS.bedrock)) ?? "",
     bedrockPort: Number.isInteger(bp) && bp >= 1 && bp <= 65535 ? bp : DEFAULT_BEDROCK_PORT,
     showStatus: (await getSetting(db, SERVER_KEYS.status)) !== "0",
+    bedrockConnectUrl: (await getSetting(db, SERVER_KEYS.connectUrl)) ?? "",
+    motd: (await getSetting(db, SERVER_KEYS.motd)) ?? "",
   };
 }
 
-export async function setServerInfo(db: Db, i: ServerInfo): Promise<void> {
+export async function setServerInfo(db: Db, i: Omit<ServerInfo, "bedrockConnectUrl" | "motd"> & Partial<Pick<ServerInfo, "bedrockConnectUrl" | "motd">>): Promise<void> {
   const java = i.javaAddress.trim(), bedrock = i.bedrockAddress.trim();
   if (java) parseAddress(java, DEFAULT_JAVA_PORT);
   if (bedrock) { if (bedrock.includes(":")) throw new AppError("VALIDATION", "Bedrock address: write only the name here, the port goes in its own box"); parseAddress(bedrock, DEFAULT_BEDROCK_PORT); }
@@ -43,6 +63,8 @@ export async function setServerInfo(db: Db, i: ServerInfo): Promise<void> {
   await setSetting(db, SERVER_KEYS.bedrock, bedrock);
   await setSetting(db, SERVER_KEYS.bedrockPort, String(i.bedrockPort));
   await setSetting(db, SERVER_KEYS.status, i.showStatus ? "1" : "0");
+  if (i.bedrockConnectUrl !== undefined) await setSetting(db, SERVER_KEYS.connectUrl, validateConnectUrl(i.bedrockConnectUrl));
+  if (i.motd !== undefined) await setSetting(db, SERVER_KEYS.motd, i.motd.trim().slice(0, 400));
   cache.clear();
 }
 
@@ -110,7 +132,7 @@ export function pingJava(host: string, port: number, opts: { timeoutMs?: number;
         try {
           const j = JSON.parse(json) as { version?: { name?: string }; players?: { online?: number; max?: number }; description?: unknown };
           finish({ online: true, players: Number.isInteger(j.players?.online) ? j.players!.online : undefined, max: Number.isInteger(j.players?.max) ? j.players!.max : undefined,
-            version: typeof j.version?.name === "string" ? cleanMotd(j.version.name).slice(0, 40) : undefined, motd: cleanMotd(motdText(j.description)) });
+            version: typeof j.version?.name === "string" ? cleanMotd(j.version.name).slice(0, 40) : undefined, motd: cleanMotd(motdText(j.description)), motdRich: motdSegments(j.description) });
         } catch { finish({ online: false }); }
       });
     }).catch(() => finish({ online: false }));
@@ -135,7 +157,8 @@ export function pingBedrock(host: string, port: number, opts: { timeoutMs?: numb
         const len = m.readUInt16BE(33);
         const parts = m.subarray(35, 35 + len).toString("utf8").split(";");   // MCPE;motd;protocol;version;online;max;...
         const n = (s?: string) => { const v = Number(s); return Number.isInteger(v) ? v : undefined; };
-        finish({ online: parts[0] === "MCPE" || parts[0] === "MCEE", motd: cleanMotd(parts[1] ?? ""), version: cleanMotd(parts[3] ?? "").slice(0, 40), players: n(parts[4]), max: n(parts[5]) });
+        const lines = [parts[1], parts[7]].filter((x): x is string => !!x && x.trim() !== "");
+        finish({ online: parts[0] === "MCPE" || parts[0] === "MCEE", motd: cleanMotd(lines.join(" ")), motdRich: motdSegments(lines.join("\n")), version: cleanMotd(parts[3] ?? "").slice(0, 40), players: n(parts[4]), max: n(parts[5]) });
       });
       const t = Buffer.alloc(8); t.writeBigUInt64BE(BigInt(Date.now()));
       const guid = Buffer.alloc(8); guid.writeBigUInt64BE(0x1234567890abcdefn);

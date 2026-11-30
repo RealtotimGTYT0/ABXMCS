@@ -30,7 +30,7 @@ export function toMiniMessage(input: string): string {
     });
 }
 
-function parseColor(v: string): string | null {
+export function parseColor(v: string): string | null {
   const s = v.trim().toLowerCase();
   if (/^#[0-9a-f]{6}$/.test(s)) return s;
   if (/^#[0-9a-f]{3}$/.test(s)) return "#" + [...s.slice(1)].map((c) => c + c).join("");

@@ -620,3 +620,32 @@ model ConsoleCommand {
   @@index([status, createdAt])
   @@map("console_commands")
 }
+
+// News and change-log posts (public /news page) and short announcement banners shown on every page.
+model Post {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind        String   @db.VarChar(10)
+  title       String   @db.VarChar(120)
+  body        String   @db.VarChar(8000)
+  pinned      Boolean  @default(false)
+  published   Boolean  @default(true)
+  authorLabel String   @map("author_label") @db.VarChar(64)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@index([published, pinned, createdAt])
+  @@map("posts")
+}
+
+model Announcement {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  text      String    @db.VarChar(300)
+  style     String    @db.VarChar(5)
+  active    Boolean   @default(true)
+  startsAt  DateTime? @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime? @map("ends_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([active, createdAt])
+  @@map("announcements")
+}

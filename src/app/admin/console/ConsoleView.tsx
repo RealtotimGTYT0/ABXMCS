@@ -27,7 +27,11 @@ export function ConsoleView({ csrf, commandsOn }: { csrf: string; commandsOn: bo
     const tick = async () => {
       try {
         const r = await fetch(`/api/admin/console?after=${last.current}`, { cache: "no-store" });
-        if (!r.ok) throw new Error(r.status === 403 ? "Please sign in again" : "The website did not answer");
+        if (!r.ok) {
+          let hint = "";
+          try { hint = String(((await r.json()) as { hint?: string }).hint ?? ""); } catch { /* not JSON */ }
+          throw new Error(r.status === 403 ? "Please sign in again" : hint || `The website did not answer (error ${r.status})`);
+        }
         const d = await r.json() as { lines: Line[]; commands: Cmd[]; lastId: string; pluginSeenSecondsAgo: number | null };
         if (stop) return;
         last.current = d.lastId; setProblem(""); setSeen(d.pluginSeenSecondsAgo); setCmds(d.commands);
