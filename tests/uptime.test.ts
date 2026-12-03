@@ -39,6 +39,13 @@ describe("recording and reading", () => {
     expect(v.day.pct!).toBeLessThan(100);
     expect(v.incidents.length).toBe(1);
   });
+  it("a backup server's heartbeat never makes the main server look online", async () => {
+    const now = new Date("2026-11-29T12:00:00Z");
+    await t.prisma.uptimeCheck.deleteMany();
+    await recordCheck(t.prisma, { source: "BACKUP", up: true, players: 2, maxPlayers: 20, at: new Date(now.getTime() - 30_000) });
+    expect((await overview(t.prisma, "PLUGIN", now)).current).toBe("none");
+    expect((await overview(t.prisma, "BACKUP", now)).current).toBe("up");
+  });
   it("has no data for a source that never reported", async () => {
     const v = await overview(t.prisma, "BEDROCK");
     expect(v.current).toBe("none"); expect(v.day.pct).toBeNull();

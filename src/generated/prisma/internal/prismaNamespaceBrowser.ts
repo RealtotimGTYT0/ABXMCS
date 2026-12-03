@@ -75,7 +75,14 @@ export const ModelName = {
   ShopEvent: 'ShopEvent',
   EventBalance: 'EventBalance',
   EventTransaction: 'EventTransaction',
-  EventVoucher: 'EventVoucher'
+  EventVoucher: 'EventVoucher',
+  Skin: 'Skin',
+  UptimeCheck: 'UptimeCheck',
+  ConsoleLine: 'ConsoleLine',
+  ConsoleCommand: 'ConsoleCommand',
+  Post: 'Post',
+  Announcement: 'Announcement',
+  Profile: 'Profile'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -457,6 +464,96 @@ export const EventVoucherScalarFieldEnum = {
 } as const
 
 export type EventVoucherScalarFieldEnum = (typeof EventVoucherScalarFieldEnum)[keyof typeof EventVoucherScalarFieldEnum]
+
+
+export const SkinScalarFieldEnum = {
+  mcAccountId: 'mcAccountId',
+  png: 'png',
+  sourceType: 'sourceType',
+  sourceValue: 'sourceValue',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SkinScalarFieldEnum = (typeof SkinScalarFieldEnum)[keyof typeof SkinScalarFieldEnum]
+
+
+export const UptimeCheckScalarFieldEnum = {
+  id: 'id',
+  at: 'at',
+  source: 'source',
+  up: 'up',
+  players: 'players',
+  maxPlayers: 'maxPlayers',
+  tps: 'tps'
+} as const
+
+export type UptimeCheckScalarFieldEnum = (typeof UptimeCheckScalarFieldEnum)[keyof typeof UptimeCheckScalarFieldEnum]
+
+
+export const ConsoleLineScalarFieldEnum = {
+  id: 'id',
+  at: 'at',
+  level: 'level',
+  text: 'text'
+} as const
+
+export type ConsoleLineScalarFieldEnum = (typeof ConsoleLineScalarFieldEnum)[keyof typeof ConsoleLineScalarFieldEnum]
+
+
+export const ConsoleCommandScalarFieldEnum = {
+  id: 'id',
+  command: 'command',
+  createdBy: 'createdBy',
+  createdAt: 'createdAt',
+  status: 'status',
+  sentAt: 'sentAt',
+  doneAt: 'doneAt',
+  error: 'error'
+} as const
+
+export type ConsoleCommandScalarFieldEnum = (typeof ConsoleCommandScalarFieldEnum)[keyof typeof ConsoleCommandScalarFieldEnum]
+
+
+export const PostScalarFieldEnum = {
+  id: 'id',
+  kind: 'kind',
+  title: 'title',
+  body: 'body',
+  pinned: 'pinned',
+  published: 'published',
+  authorLabel: 'authorLabel',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PostScalarFieldEnum = (typeof PostScalarFieldEnum)[keyof typeof PostScalarFieldEnum]
+
+
+export const AnnouncementScalarFieldEnum = {
+  id: 'id',
+  text: 'text',
+  style: 'style',
+  active: 'active',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  createdAt: 'createdAt'
+} as const
+
+export type AnnouncementScalarFieldEnum = (typeof AnnouncementScalarFieldEnum)[keyof typeof AnnouncementScalarFieldEnum]
+
+
+export const ProfileScalarFieldEnum = {
+  userId: 'userId',
+  bio: 'bio',
+  isPublic: 'isPublic',
+  avatar: 'avatar',
+  avatarMime: 'avatarMime',
+  banner: 'banner',
+  bannerMime: 'bannerMime',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProfileScalarFieldEnum = (typeof ProfileScalarFieldEnum)[keyof typeof ProfileScalarFieldEnum]
 
 
 export const SortOrder = {

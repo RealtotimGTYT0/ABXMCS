@@ -22,7 +22,8 @@ import { setShopStatus } from "../services/shop-status.ts";
 import { runProbe } from "../services/uptime.ts";
 import { getServerInfo } from "../services/server-info.ts";
 import { clearSkin, setSkin } from "../services/skins.ts";
-import { setServerInfo } from "../services/server-info.ts";
+import { clearProfileImage, saveProfileImage, saveProfileText, setStaffRanks } from "../services/profiles.ts";
+import { setDiscordUrl, setServerInfo } from "../services/server-info.ts";
 import { flashUrl } from "../lib/flash.ts";
 import { applyTemplate } from "../services/templates.ts";
 import { COLOR_KEYS, deleteCustomTheme, resetBuiltinOverride, saveBuiltinOverride, listCustomThemes, mineCookie, parseMine, saveCustomTheme } from "../services/themes.ts";
@@ -238,6 +239,55 @@ export async function saveSkinAction(form: FormData) {
   } catch (e) { return fail("/account", e); }
   revalidatePath("/");
   redirect(flashUrl("/account", "ok", message));
+}
+
+export async function adminDiscordAction(form: FormData) {
+  let message = "";
+  try {
+    requireAdmin(await guard(form));
+    await setDiscordUrl(getPrisma(), str(form, "discordUrl"));
+    message = str(form, "discordUrl").trim() ? "Discord link saved. /discord now sends people there." : "Discord link removed";
+  } catch (e) { return fail("/admin", e); }
+  revalidatePath("/", "layout");
+  redirect(flashUrl("/admin", "ok", message));
+}
+
+export async function profileTextAction(form: FormData) {
+  try {
+    const ctx = requireLinked(await guard(form));
+    await saveProfileText(getPrisma(), ctx.user.id, { bio: str(form, "bio"), isPublic: form.get("isPublic") === "1" });
+  } catch (e) { return fail("/account", e); }
+  revalidatePath("/u/[name]", "page");
+  redirect(flashUrl("/account", "ok", "Profile saved") + "#profile");
+}
+
+export async function profileImageAction(form: FormData) {
+  let message = "";
+  try {
+    const ctx = requireLinked(await guard(form));
+    const kind = str(form, "kind") === "banner" ? "banner" : "avatar";
+    const db = getPrisma();
+    if (str(form, "remove") === "1") { await clearProfileImage(db, ctx.user.id, kind); message = `${kind === "avatar" ? "Avatar" : "Banner"} removed`; }
+    else {
+      const f = form.get("file");
+      if (!(f instanceof File) || f.size === 0) throw new AppError("VALIDATION", "Choose a picture file first");
+      if (f.size > 2_800_000) throw new AppError("VALIDATION", "That picture is too big");
+      const info = await saveProfileImage(db, ctx.user, kind, new Uint8Array(await f.arrayBuffer()));
+      message = `${kind === "avatar" ? "Avatar" : "Banner"} saved${info.animated ? " (moving picture)" : ""}`;
+    }
+  } catch (e) { return fail("/account", e); }
+  revalidatePath("/u/[name]", "page");
+  redirect(flashUrl("/account", "ok", message) + "#profile");
+}
+
+export async function adminProfileStaffAction(form: FormData) {
+  let message = "";
+  try {
+    requireAdmin(await guard(form));
+    const list = await setStaffRanks(getPrisma(), str(form, "ranks"));
+    message = list.length ? `Staff ranks for moving pictures: ${list.join(", ")}` : "Only website admins can use moving pictures now";
+  } catch (e) { return fail("/admin", e); }
+  redirect(flashUrl("/admin", "ok", message));
 }
 
 export async function adminServerInfoAction(form: FormData) {

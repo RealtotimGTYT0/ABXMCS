@@ -1,3 +1,4 @@
+import { validateDiscordUrl } from "../src/services/server-info.ts";
 import dgram from "node:dgram";
 import net from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -64,5 +65,13 @@ describe("server address and live status", () => {
     const s = await fakeBedrock("MCPE;My Bedrock;800;1.21;3;50;123;World;Survival;1;19132;19133;");
     expect(await pingBedrock("127.0.0.1", s.port, { allowPrivate: true })).toMatchObject({ online: true, motd: "My Bedrock World", motdRich: expect.any(Array), version: "1.21", players: 3, max: 50 });
     s.close();
+  });
+});
+
+describe("discord link", () => {
+  it("accepts https links only", () => {
+    expect(validateDiscordUrl(" https://discord.gg/abc123 ")).toBe("https://discord.gg/abc123");
+    expect(validateDiscordUrl("")).toBe("");
+    for (const bad of ["javascript:alert(1)", "http://discord.gg/x", "discord.gg/x", "https://u:p@discord.gg/x", "https://discord.gg/<x>", "ftp://x"]) expect(() => validateDiscordUrl(bad)).toThrow();
   });
 });

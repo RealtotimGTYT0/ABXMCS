@@ -20,6 +20,7 @@ import { getBalance } from "../services/tokens.ts";
 import { adminChangeEventTokens, createVouchers, deleteEvent, eventBalancesOf, eventSnapshot, allBalances, listEvents, parseEventDate, redeemVoucher, saveEvent, setEventEnabled } from "../services/events.ts";
 import { setLeaderboardFlag } from "../services/leaderboard-admin.ts";
 import { stripMiniMessage } from "../lib/minimessage.ts";
+import { autoSkin } from "../services/skins.ts";
 import { recordCheck } from "../services/uptime.ts";
 import { addLines, claimCommands, nextPollSeconds, recordResults } from "../services/console.ts";
 import { getShopStatus } from "../services/shop-status.ts";
@@ -85,7 +86,8 @@ const schemas = {
     results: z.array(z.object({ id: z.string().uuid(), ok: z.boolean(), error: z.string().max(500).optional() })).max(20).default([]),
     wantCommands: z.boolean().default(true),
   }),
-  heartbeat: z.object({ players: z.number().int().min(0).max(100000), maxPlayers: z.number().int().min(0).max(100000), tps: z.number().min(0).max(1000).optional() }),
+  skin: z.object({ mcUuid: z.string().min(32).max(36), textures: z.string().max(6000).optional() }),
+  heartbeat: z.object({ players: z.number().int().min(0).max(100000), maxPlayers: z.number().int().min(0).max(100000), tps: z.number().min(0).max(1000).optional(), role: z.enum(["main", "backup"]).optional() }),
   balances: z.object({ limit: z.number().int().min(1).max(10000).default(5000) }),
   top: z.object({ limit: z.number().int().min(1).max(50).default(10) }),
   history: z.object({ mcUuid: uuidStr, limit: z.number().int().min(1).max(50).default(10) }),
@@ -220,7 +222,14 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
     const commands = b.wantCommands ? await claimCommands(c.db) : [];
     return { commands, nextSeconds: await nextPollSeconds(c.db) };
   },
-  async heartbeat(c, b) { await recordCheck(c.db, { source: "PLUGIN", up: true, players: b.players, maxPlayers: b.maxPlayers, tps: b.tps }); return { ok: true }; },
+  /** A player joined: the plugin passes the skin they wear (SkinRestorer included). We keep our own copy as their default profile picture. */
+  async skin(c, b) {
+    const account = await findAccountByUuid(c.db, normalizeUuid(b.mcUuid));
+    if (!account) return { result: "UNKNOWN" };
+    try { return { result: await autoSkin(c.db, account, b.textures) }; } catch { return { result: "ERROR" }; }   // never fail the game for a picture
+  },
+
+  async heartbeat(c, b) { await recordCheck(c.db, { source: b.role === "backup" ? "BACKUP" : "PLUGIN", up: true, players: b.players, maxPlayers: b.maxPlayers, tps: b.tps }); return { ok: true }; },
 
   async balances(c, b) { return allBalances(c.db, b.limit); },
 

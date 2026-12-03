@@ -289,6 +289,7 @@ export type MinecraftAccountWhereInput = {
   transactions?: Prisma.TokenTransactionListRelationFilter
   purchases?: Prisma.PurchaseListRelationFilter
   rewards?: Prisma.RewardQueueListRelationFilter
+  skin?: Prisma.XOR<Prisma.SkinNullableScalarRelationFilter, Prisma.SkinWhereInput> | null
   playtimeRecords?: Prisma.PlaytimeRecordListRelationFilter
   voteRecords?: Prisma.VoteRecordListRelationFilter
   ranks?: Prisma.AccountRankListRelationFilter
@@ -313,6 +314,7 @@ export type MinecraftAccountOrderByWithRelationInput = {
   transactions?: Prisma.TokenTransactionOrderByRelationAggregateInput
   purchases?: Prisma.PurchaseOrderByRelationAggregateInput
   rewards?: Prisma.RewardQueueOrderByRelationAggregateInput
+  skin?: Prisma.SkinOrderByWithRelationInput
   playtimeRecords?: Prisma.PlaytimeRecordOrderByRelationAggregateInput
   voteRecords?: Prisma.VoteRecordOrderByRelationAggregateInput
   ranks?: Prisma.AccountRankOrderByRelationAggregateInput
@@ -340,6 +342,7 @@ export type MinecraftAccountWhereUniqueInput = Prisma.AtLeast<{
   transactions?: Prisma.TokenTransactionListRelationFilter
   purchases?: Prisma.PurchaseListRelationFilter
   rewards?: Prisma.RewardQueueListRelationFilter
+  skin?: Prisma.XOR<Prisma.SkinNullableScalarRelationFilter, Prisma.SkinWhereInput> | null
   playtimeRecords?: Prisma.PlaytimeRecordListRelationFilter
   voteRecords?: Prisma.VoteRecordListRelationFilter
   ranks?: Prisma.AccountRankListRelationFilter
@@ -403,6 +406,7 @@ export type MinecraftAccountCreateInput = {
   transactions?: Prisma.TokenTransactionCreateNestedManyWithoutAccountInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutAccountInput
   rewards?: Prisma.RewardQueueCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinCreateNestedOneWithoutAccountInput
   playtimeRecords?: Prisma.PlaytimeRecordCreateNestedManyWithoutAccountInput
   voteRecords?: Prisma.VoteRecordCreateNestedManyWithoutAccountInput
   ranks?: Prisma.AccountRankCreateNestedManyWithoutAccountInput
@@ -426,6 +430,7 @@ export type MinecraftAccountUncheckedCreateInput = {
   transactions?: Prisma.TokenTransactionUncheckedCreateNestedManyWithoutAccountInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutAccountInput
   rewards?: Prisma.RewardQueueUncheckedCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinUncheckedCreateNestedOneWithoutAccountInput
   playtimeRecords?: Prisma.PlaytimeRecordUncheckedCreateNestedManyWithoutAccountInput
   voteRecords?: Prisma.VoteRecordUncheckedCreateNestedManyWithoutAccountInput
   ranks?: Prisma.AccountRankUncheckedCreateNestedManyWithoutAccountInput
@@ -449,6 +454,7 @@ export type MinecraftAccountUpdateInput = {
   transactions?: Prisma.TokenTransactionUpdateManyWithoutAccountNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutAccountNestedInput
   rewards?: Prisma.RewardQueueUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUpdateOneWithoutAccountNestedInput
   playtimeRecords?: Prisma.PlaytimeRecordUpdateManyWithoutAccountNestedInput
   voteRecords?: Prisma.VoteRecordUpdateManyWithoutAccountNestedInput
   ranks?: Prisma.AccountRankUpdateManyWithoutAccountNestedInput
@@ -472,6 +478,7 @@ export type MinecraftAccountUncheckedUpdateInput = {
   transactions?: Prisma.TokenTransactionUncheckedUpdateManyWithoutAccountNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutAccountNestedInput
   rewards?: Prisma.RewardQueueUncheckedUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUncheckedUpdateOneWithoutAccountNestedInput
   playtimeRecords?: Prisma.PlaytimeRecordUncheckedUpdateManyWithoutAccountNestedInput
   voteRecords?: Prisma.VoteRecordUncheckedUpdateManyWithoutAccountNestedInput
   ranks?: Prisma.AccountRankUncheckedUpdateManyWithoutAccountNestedInput
@@ -734,6 +741,20 @@ export type MinecraftAccountUpdateOneRequiredWithoutRanksNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.MinecraftAccountUpdateToOneWithWhereWithoutRanksInput, Prisma.MinecraftAccountUpdateWithoutRanksInput>, Prisma.MinecraftAccountUncheckedUpdateWithoutRanksInput>
 }
 
+export type MinecraftAccountCreateNestedOneWithoutSkinInput = {
+  create?: Prisma.XOR<Prisma.MinecraftAccountCreateWithoutSkinInput, Prisma.MinecraftAccountUncheckedCreateWithoutSkinInput>
+  connectOrCreate?: Prisma.MinecraftAccountCreateOrConnectWithoutSkinInput
+  connect?: Prisma.MinecraftAccountWhereUniqueInput
+}
+
+export type MinecraftAccountUpdateOneRequiredWithoutSkinNestedInput = {
+  create?: Prisma.XOR<Prisma.MinecraftAccountCreateWithoutSkinInput, Prisma.MinecraftAccountUncheckedCreateWithoutSkinInput>
+  connectOrCreate?: Prisma.MinecraftAccountCreateOrConnectWithoutSkinInput
+  upsert?: Prisma.MinecraftAccountUpsertWithoutSkinInput
+  connect?: Prisma.MinecraftAccountWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.MinecraftAccountUpdateToOneWithWhereWithoutSkinInput, Prisma.MinecraftAccountUpdateWithoutSkinInput>, Prisma.MinecraftAccountUncheckedUpdateWithoutSkinInput>
+}
+
 export type MinecraftAccountCreateWithoutUserInput = {
   id?: string
   mcUuid: string
@@ -751,6 +772,7 @@ export type MinecraftAccountCreateWithoutUserInput = {
   transactions?: Prisma.TokenTransactionCreateNestedManyWithoutAccountInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutAccountInput
   rewards?: Prisma.RewardQueueCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinCreateNestedOneWithoutAccountInput
   playtimeRecords?: Prisma.PlaytimeRecordCreateNestedManyWithoutAccountInput
   voteRecords?: Prisma.VoteRecordCreateNestedManyWithoutAccountInput
   ranks?: Prisma.AccountRankCreateNestedManyWithoutAccountInput
@@ -773,6 +795,7 @@ export type MinecraftAccountUncheckedCreateWithoutUserInput = {
   transactions?: Prisma.TokenTransactionUncheckedCreateNestedManyWithoutAccountInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutAccountInput
   rewards?: Prisma.RewardQueueUncheckedCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinUncheckedCreateNestedOneWithoutAccountInput
   playtimeRecords?: Prisma.PlaytimeRecordUncheckedCreateNestedManyWithoutAccountInput
   voteRecords?: Prisma.VoteRecordUncheckedCreateNestedManyWithoutAccountInput
   ranks?: Prisma.AccountRankUncheckedCreateNestedManyWithoutAccountInput
@@ -811,6 +834,7 @@ export type MinecraftAccountUpdateWithoutUserInput = {
   transactions?: Prisma.TokenTransactionUpdateManyWithoutAccountNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutAccountNestedInput
   rewards?: Prisma.RewardQueueUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUpdateOneWithoutAccountNestedInput
   playtimeRecords?: Prisma.PlaytimeRecordUpdateManyWithoutAccountNestedInput
   voteRecords?: Prisma.VoteRecordUpdateManyWithoutAccountNestedInput
   ranks?: Prisma.AccountRankUpdateManyWithoutAccountNestedInput
@@ -833,6 +857,7 @@ export type MinecraftAccountUncheckedUpdateWithoutUserInput = {
   transactions?: Prisma.TokenTransactionUncheckedUpdateManyWithoutAccountNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutAccountNestedInput
   rewards?: Prisma.RewardQueueUncheckedUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUncheckedUpdateOneWithoutAccountNestedInput
   playtimeRecords?: Prisma.PlaytimeRecordUncheckedUpdateManyWithoutAccountNestedInput
   voteRecords?: Prisma.VoteRecordUncheckedUpdateManyWithoutAccountNestedInput
   ranks?: Prisma.AccountRankUncheckedUpdateManyWithoutAccountNestedInput
@@ -855,6 +880,7 @@ export type MinecraftAccountCreateWithoutBalanceInput = {
   transactions?: Prisma.TokenTransactionCreateNestedManyWithoutAccountInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutAccountInput
   rewards?: Prisma.RewardQueueCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinCreateNestedOneWithoutAccountInput
   playtimeRecords?: Prisma.PlaytimeRecordCreateNestedManyWithoutAccountInput
   voteRecords?: Prisma.VoteRecordCreateNestedManyWithoutAccountInput
   ranks?: Prisma.AccountRankCreateNestedManyWithoutAccountInput
@@ -877,6 +903,7 @@ export type MinecraftAccountUncheckedCreateWithoutBalanceInput = {
   transactions?: Prisma.TokenTransactionUncheckedCreateNestedManyWithoutAccountInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutAccountInput
   rewards?: Prisma.RewardQueueUncheckedCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinUncheckedCreateNestedOneWithoutAccountInput
   playtimeRecords?: Prisma.PlaytimeRecordUncheckedCreateNestedManyWithoutAccountInput
   voteRecords?: Prisma.VoteRecordUncheckedCreateNestedManyWithoutAccountInput
   ranks?: Prisma.AccountRankUncheckedCreateNestedManyWithoutAccountInput
@@ -915,6 +942,7 @@ export type MinecraftAccountUpdateWithoutBalanceInput = {
   transactions?: Prisma.TokenTransactionUpdateManyWithoutAccountNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutAccountNestedInput
   rewards?: Prisma.RewardQueueUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUpdateOneWithoutAccountNestedInput
   playtimeRecords?: Prisma.PlaytimeRecordUpdateManyWithoutAccountNestedInput
   voteRecords?: Prisma.VoteRecordUpdateManyWithoutAccountNestedInput
   ranks?: Prisma.AccountRankUpdateManyWithoutAccountNestedInput
@@ -937,6 +965,7 @@ export type MinecraftAccountUncheckedUpdateWithoutBalanceInput = {
   transactions?: Prisma.TokenTransactionUncheckedUpdateManyWithoutAccountNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutAccountNestedInput
   rewards?: Prisma.RewardQueueUncheckedUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUncheckedUpdateOneWithoutAccountNestedInput
   playtimeRecords?: Prisma.PlaytimeRecordUncheckedUpdateManyWithoutAccountNestedInput
   voteRecords?: Prisma.VoteRecordUncheckedUpdateManyWithoutAccountNestedInput
   ranks?: Prisma.AccountRankUncheckedUpdateManyWithoutAccountNestedInput
@@ -959,6 +988,7 @@ export type MinecraftAccountCreateWithoutTransactionsInput = {
   balance?: Prisma.TokenBalanceCreateNestedOneWithoutAccountInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutAccountInput
   rewards?: Prisma.RewardQueueCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinCreateNestedOneWithoutAccountInput
   playtimeRecords?: Prisma.PlaytimeRecordCreateNestedManyWithoutAccountInput
   voteRecords?: Prisma.VoteRecordCreateNestedManyWithoutAccountInput
   ranks?: Prisma.AccountRankCreateNestedManyWithoutAccountInput
@@ -981,6 +1011,7 @@ export type MinecraftAccountUncheckedCreateWithoutTransactionsInput = {
   balance?: Prisma.TokenBalanceUncheckedCreateNestedOneWithoutAccountInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutAccountInput
   rewards?: Prisma.RewardQueueUncheckedCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinUncheckedCreateNestedOneWithoutAccountInput
   playtimeRecords?: Prisma.PlaytimeRecordUncheckedCreateNestedManyWithoutAccountInput
   voteRecords?: Prisma.VoteRecordUncheckedCreateNestedManyWithoutAccountInput
   ranks?: Prisma.AccountRankUncheckedCreateNestedManyWithoutAccountInput
@@ -1019,6 +1050,7 @@ export type MinecraftAccountUpdateWithoutTransactionsInput = {
   balance?: Prisma.TokenBalanceUpdateOneWithoutAccountNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutAccountNestedInput
   rewards?: Prisma.RewardQueueUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUpdateOneWithoutAccountNestedInput
   playtimeRecords?: Prisma.PlaytimeRecordUpdateManyWithoutAccountNestedInput
   voteRecords?: Prisma.VoteRecordUpdateManyWithoutAccountNestedInput
   ranks?: Prisma.AccountRankUpdateManyWithoutAccountNestedInput
@@ -1041,6 +1073,7 @@ export type MinecraftAccountUncheckedUpdateWithoutTransactionsInput = {
   balance?: Prisma.TokenBalanceUncheckedUpdateOneWithoutAccountNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutAccountNestedInput
   rewards?: Prisma.RewardQueueUncheckedUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUncheckedUpdateOneWithoutAccountNestedInput
   playtimeRecords?: Prisma.PlaytimeRecordUncheckedUpdateManyWithoutAccountNestedInput
   voteRecords?: Prisma.VoteRecordUncheckedUpdateManyWithoutAccountNestedInput
   ranks?: Prisma.AccountRankUncheckedUpdateManyWithoutAccountNestedInput
@@ -1064,6 +1097,7 @@ export type MinecraftAccountCreateWithoutPlaytimeRecordsInput = {
   transactions?: Prisma.TokenTransactionCreateNestedManyWithoutAccountInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutAccountInput
   rewards?: Prisma.RewardQueueCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinCreateNestedOneWithoutAccountInput
   voteRecords?: Prisma.VoteRecordCreateNestedManyWithoutAccountInput
   ranks?: Prisma.AccountRankCreateNestedManyWithoutAccountInput
 }
@@ -1086,6 +1120,7 @@ export type MinecraftAccountUncheckedCreateWithoutPlaytimeRecordsInput = {
   transactions?: Prisma.TokenTransactionUncheckedCreateNestedManyWithoutAccountInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutAccountInput
   rewards?: Prisma.RewardQueueUncheckedCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinUncheckedCreateNestedOneWithoutAccountInput
   voteRecords?: Prisma.VoteRecordUncheckedCreateNestedManyWithoutAccountInput
   ranks?: Prisma.AccountRankUncheckedCreateNestedManyWithoutAccountInput
 }
@@ -1124,6 +1159,7 @@ export type MinecraftAccountUpdateWithoutPlaytimeRecordsInput = {
   transactions?: Prisma.TokenTransactionUpdateManyWithoutAccountNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutAccountNestedInput
   rewards?: Prisma.RewardQueueUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUpdateOneWithoutAccountNestedInput
   voteRecords?: Prisma.VoteRecordUpdateManyWithoutAccountNestedInput
   ranks?: Prisma.AccountRankUpdateManyWithoutAccountNestedInput
 }
@@ -1146,6 +1182,7 @@ export type MinecraftAccountUncheckedUpdateWithoutPlaytimeRecordsInput = {
   transactions?: Prisma.TokenTransactionUncheckedUpdateManyWithoutAccountNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutAccountNestedInput
   rewards?: Prisma.RewardQueueUncheckedUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUncheckedUpdateOneWithoutAccountNestedInput
   voteRecords?: Prisma.VoteRecordUncheckedUpdateManyWithoutAccountNestedInput
   ranks?: Prisma.AccountRankUncheckedUpdateManyWithoutAccountNestedInput
 }
@@ -1167,6 +1204,7 @@ export type MinecraftAccountCreateWithoutPurchasesInput = {
   balance?: Prisma.TokenBalanceCreateNestedOneWithoutAccountInput
   transactions?: Prisma.TokenTransactionCreateNestedManyWithoutAccountInput
   rewards?: Prisma.RewardQueueCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinCreateNestedOneWithoutAccountInput
   playtimeRecords?: Prisma.PlaytimeRecordCreateNestedManyWithoutAccountInput
   voteRecords?: Prisma.VoteRecordCreateNestedManyWithoutAccountInput
   ranks?: Prisma.AccountRankCreateNestedManyWithoutAccountInput
@@ -1189,6 +1227,7 @@ export type MinecraftAccountUncheckedCreateWithoutPurchasesInput = {
   balance?: Prisma.TokenBalanceUncheckedCreateNestedOneWithoutAccountInput
   transactions?: Prisma.TokenTransactionUncheckedCreateNestedManyWithoutAccountInput
   rewards?: Prisma.RewardQueueUncheckedCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinUncheckedCreateNestedOneWithoutAccountInput
   playtimeRecords?: Prisma.PlaytimeRecordUncheckedCreateNestedManyWithoutAccountInput
   voteRecords?: Prisma.VoteRecordUncheckedCreateNestedManyWithoutAccountInput
   ranks?: Prisma.AccountRankUncheckedCreateNestedManyWithoutAccountInput
@@ -1227,6 +1266,7 @@ export type MinecraftAccountUpdateWithoutPurchasesInput = {
   balance?: Prisma.TokenBalanceUpdateOneWithoutAccountNestedInput
   transactions?: Prisma.TokenTransactionUpdateManyWithoutAccountNestedInput
   rewards?: Prisma.RewardQueueUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUpdateOneWithoutAccountNestedInput
   playtimeRecords?: Prisma.PlaytimeRecordUpdateManyWithoutAccountNestedInput
   voteRecords?: Prisma.VoteRecordUpdateManyWithoutAccountNestedInput
   ranks?: Prisma.AccountRankUpdateManyWithoutAccountNestedInput
@@ -1249,6 +1289,7 @@ export type MinecraftAccountUncheckedUpdateWithoutPurchasesInput = {
   balance?: Prisma.TokenBalanceUncheckedUpdateOneWithoutAccountNestedInput
   transactions?: Prisma.TokenTransactionUncheckedUpdateManyWithoutAccountNestedInput
   rewards?: Prisma.RewardQueueUncheckedUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUncheckedUpdateOneWithoutAccountNestedInput
   playtimeRecords?: Prisma.PlaytimeRecordUncheckedUpdateManyWithoutAccountNestedInput
   voteRecords?: Prisma.VoteRecordUncheckedUpdateManyWithoutAccountNestedInput
   ranks?: Prisma.AccountRankUncheckedUpdateManyWithoutAccountNestedInput
@@ -1271,6 +1312,7 @@ export type MinecraftAccountCreateWithoutRewardsInput = {
   balance?: Prisma.TokenBalanceCreateNestedOneWithoutAccountInput
   transactions?: Prisma.TokenTransactionCreateNestedManyWithoutAccountInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinCreateNestedOneWithoutAccountInput
   playtimeRecords?: Prisma.PlaytimeRecordCreateNestedManyWithoutAccountInput
   voteRecords?: Prisma.VoteRecordCreateNestedManyWithoutAccountInput
   ranks?: Prisma.AccountRankCreateNestedManyWithoutAccountInput
@@ -1293,6 +1335,7 @@ export type MinecraftAccountUncheckedCreateWithoutRewardsInput = {
   balance?: Prisma.TokenBalanceUncheckedCreateNestedOneWithoutAccountInput
   transactions?: Prisma.TokenTransactionUncheckedCreateNestedManyWithoutAccountInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinUncheckedCreateNestedOneWithoutAccountInput
   playtimeRecords?: Prisma.PlaytimeRecordUncheckedCreateNestedManyWithoutAccountInput
   voteRecords?: Prisma.VoteRecordUncheckedCreateNestedManyWithoutAccountInput
   ranks?: Prisma.AccountRankUncheckedCreateNestedManyWithoutAccountInput
@@ -1331,6 +1374,7 @@ export type MinecraftAccountUpdateWithoutRewardsInput = {
   balance?: Prisma.TokenBalanceUpdateOneWithoutAccountNestedInput
   transactions?: Prisma.TokenTransactionUpdateManyWithoutAccountNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUpdateOneWithoutAccountNestedInput
   playtimeRecords?: Prisma.PlaytimeRecordUpdateManyWithoutAccountNestedInput
   voteRecords?: Prisma.VoteRecordUpdateManyWithoutAccountNestedInput
   ranks?: Prisma.AccountRankUpdateManyWithoutAccountNestedInput
@@ -1353,6 +1397,7 @@ export type MinecraftAccountUncheckedUpdateWithoutRewardsInput = {
   balance?: Prisma.TokenBalanceUncheckedUpdateOneWithoutAccountNestedInput
   transactions?: Prisma.TokenTransactionUncheckedUpdateManyWithoutAccountNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUncheckedUpdateOneWithoutAccountNestedInput
   playtimeRecords?: Prisma.PlaytimeRecordUncheckedUpdateManyWithoutAccountNestedInput
   voteRecords?: Prisma.VoteRecordUncheckedUpdateManyWithoutAccountNestedInput
   ranks?: Prisma.AccountRankUncheckedUpdateManyWithoutAccountNestedInput
@@ -1376,6 +1421,7 @@ export type MinecraftAccountCreateWithoutVoteRecordsInput = {
   transactions?: Prisma.TokenTransactionCreateNestedManyWithoutAccountInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutAccountInput
   rewards?: Prisma.RewardQueueCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinCreateNestedOneWithoutAccountInput
   playtimeRecords?: Prisma.PlaytimeRecordCreateNestedManyWithoutAccountInput
   ranks?: Prisma.AccountRankCreateNestedManyWithoutAccountInput
 }
@@ -1398,6 +1444,7 @@ export type MinecraftAccountUncheckedCreateWithoutVoteRecordsInput = {
   transactions?: Prisma.TokenTransactionUncheckedCreateNestedManyWithoutAccountInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutAccountInput
   rewards?: Prisma.RewardQueueUncheckedCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinUncheckedCreateNestedOneWithoutAccountInput
   playtimeRecords?: Prisma.PlaytimeRecordUncheckedCreateNestedManyWithoutAccountInput
   ranks?: Prisma.AccountRankUncheckedCreateNestedManyWithoutAccountInput
 }
@@ -1436,6 +1483,7 @@ export type MinecraftAccountUpdateWithoutVoteRecordsInput = {
   transactions?: Prisma.TokenTransactionUpdateManyWithoutAccountNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutAccountNestedInput
   rewards?: Prisma.RewardQueueUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUpdateOneWithoutAccountNestedInput
   playtimeRecords?: Prisma.PlaytimeRecordUpdateManyWithoutAccountNestedInput
   ranks?: Prisma.AccountRankUpdateManyWithoutAccountNestedInput
 }
@@ -1458,6 +1506,7 @@ export type MinecraftAccountUncheckedUpdateWithoutVoteRecordsInput = {
   transactions?: Prisma.TokenTransactionUncheckedUpdateManyWithoutAccountNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutAccountNestedInput
   rewards?: Prisma.RewardQueueUncheckedUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUncheckedUpdateOneWithoutAccountNestedInput
   playtimeRecords?: Prisma.PlaytimeRecordUncheckedUpdateManyWithoutAccountNestedInput
   ranks?: Prisma.AccountRankUncheckedUpdateManyWithoutAccountNestedInput
 }
@@ -1480,6 +1529,7 @@ export type MinecraftAccountCreateWithoutRanksInput = {
   transactions?: Prisma.TokenTransactionCreateNestedManyWithoutAccountInput
   purchases?: Prisma.PurchaseCreateNestedManyWithoutAccountInput
   rewards?: Prisma.RewardQueueCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinCreateNestedOneWithoutAccountInput
   playtimeRecords?: Prisma.PlaytimeRecordCreateNestedManyWithoutAccountInput
   voteRecords?: Prisma.VoteRecordCreateNestedManyWithoutAccountInput
 }
@@ -1502,6 +1552,7 @@ export type MinecraftAccountUncheckedCreateWithoutRanksInput = {
   transactions?: Prisma.TokenTransactionUncheckedCreateNestedManyWithoutAccountInput
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutAccountInput
   rewards?: Prisma.RewardQueueUncheckedCreateNestedManyWithoutAccountInput
+  skin?: Prisma.SkinUncheckedCreateNestedOneWithoutAccountInput
   playtimeRecords?: Prisma.PlaytimeRecordUncheckedCreateNestedManyWithoutAccountInput
   voteRecords?: Prisma.VoteRecordUncheckedCreateNestedManyWithoutAccountInput
 }
@@ -1540,6 +1591,7 @@ export type MinecraftAccountUpdateWithoutRanksInput = {
   transactions?: Prisma.TokenTransactionUpdateManyWithoutAccountNestedInput
   purchases?: Prisma.PurchaseUpdateManyWithoutAccountNestedInput
   rewards?: Prisma.RewardQueueUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUpdateOneWithoutAccountNestedInput
   playtimeRecords?: Prisma.PlaytimeRecordUpdateManyWithoutAccountNestedInput
   voteRecords?: Prisma.VoteRecordUpdateManyWithoutAccountNestedInput
 }
@@ -1562,8 +1614,117 @@ export type MinecraftAccountUncheckedUpdateWithoutRanksInput = {
   transactions?: Prisma.TokenTransactionUncheckedUpdateManyWithoutAccountNestedInput
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutAccountNestedInput
   rewards?: Prisma.RewardQueueUncheckedUpdateManyWithoutAccountNestedInput
+  skin?: Prisma.SkinUncheckedUpdateOneWithoutAccountNestedInput
   playtimeRecords?: Prisma.PlaytimeRecordUncheckedUpdateManyWithoutAccountNestedInput
   voteRecords?: Prisma.VoteRecordUncheckedUpdateManyWithoutAccountNestedInput
+}
+
+export type MinecraftAccountCreateWithoutSkinInput = {
+  id?: string
+  mcUuid: string
+  username: string
+  accountType?: $Enums.AccountType | null
+  onlineModeVerified?: boolean
+  linkedAt?: Date | string | null
+  playtimeTotalSeconds?: number
+  playtimeCarrySeconds?: number
+  firstSeenAt?: Date | string
+  lastSeenAt?: Date | string
+  lbHidden?: boolean
+  lbBanned?: boolean
+  user?: Prisma.UserCreateNestedOneWithoutMinecraftAccountInput
+  balance?: Prisma.TokenBalanceCreateNestedOneWithoutAccountInput
+  transactions?: Prisma.TokenTransactionCreateNestedManyWithoutAccountInput
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutAccountInput
+  rewards?: Prisma.RewardQueueCreateNestedManyWithoutAccountInput
+  playtimeRecords?: Prisma.PlaytimeRecordCreateNestedManyWithoutAccountInput
+  voteRecords?: Prisma.VoteRecordCreateNestedManyWithoutAccountInput
+  ranks?: Prisma.AccountRankCreateNestedManyWithoutAccountInput
+}
+
+export type MinecraftAccountUncheckedCreateWithoutSkinInput = {
+  id?: string
+  mcUuid: string
+  username: string
+  userId?: string | null
+  accountType?: $Enums.AccountType | null
+  onlineModeVerified?: boolean
+  linkedAt?: Date | string | null
+  playtimeTotalSeconds?: number
+  playtimeCarrySeconds?: number
+  firstSeenAt?: Date | string
+  lastSeenAt?: Date | string
+  lbHidden?: boolean
+  lbBanned?: boolean
+  balance?: Prisma.TokenBalanceUncheckedCreateNestedOneWithoutAccountInput
+  transactions?: Prisma.TokenTransactionUncheckedCreateNestedManyWithoutAccountInput
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutAccountInput
+  rewards?: Prisma.RewardQueueUncheckedCreateNestedManyWithoutAccountInput
+  playtimeRecords?: Prisma.PlaytimeRecordUncheckedCreateNestedManyWithoutAccountInput
+  voteRecords?: Prisma.VoteRecordUncheckedCreateNestedManyWithoutAccountInput
+  ranks?: Prisma.AccountRankUncheckedCreateNestedManyWithoutAccountInput
+}
+
+export type MinecraftAccountCreateOrConnectWithoutSkinInput = {
+  where: Prisma.MinecraftAccountWhereUniqueInput
+  create: Prisma.XOR<Prisma.MinecraftAccountCreateWithoutSkinInput, Prisma.MinecraftAccountUncheckedCreateWithoutSkinInput>
+}
+
+export type MinecraftAccountUpsertWithoutSkinInput = {
+  update: Prisma.XOR<Prisma.MinecraftAccountUpdateWithoutSkinInput, Prisma.MinecraftAccountUncheckedUpdateWithoutSkinInput>
+  create: Prisma.XOR<Prisma.MinecraftAccountCreateWithoutSkinInput, Prisma.MinecraftAccountUncheckedCreateWithoutSkinInput>
+  where?: Prisma.MinecraftAccountWhereInput
+}
+
+export type MinecraftAccountUpdateToOneWithWhereWithoutSkinInput = {
+  where?: Prisma.MinecraftAccountWhereInput
+  data: Prisma.XOR<Prisma.MinecraftAccountUpdateWithoutSkinInput, Prisma.MinecraftAccountUncheckedUpdateWithoutSkinInput>
+}
+
+export type MinecraftAccountUpdateWithoutSkinInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  mcUuid?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  accountType?: Prisma.NullableEnumAccountTypeFieldUpdateOperationsInput | $Enums.AccountType | null
+  onlineModeVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  linkedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  playtimeTotalSeconds?: Prisma.IntFieldUpdateOperationsInput | number
+  playtimeCarrySeconds?: Prisma.IntFieldUpdateOperationsInput | number
+  firstSeenAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lastSeenAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lbHidden?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lbBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  user?: Prisma.UserUpdateOneWithoutMinecraftAccountNestedInput
+  balance?: Prisma.TokenBalanceUpdateOneWithoutAccountNestedInput
+  transactions?: Prisma.TokenTransactionUpdateManyWithoutAccountNestedInput
+  purchases?: Prisma.PurchaseUpdateManyWithoutAccountNestedInput
+  rewards?: Prisma.RewardQueueUpdateManyWithoutAccountNestedInput
+  playtimeRecords?: Prisma.PlaytimeRecordUpdateManyWithoutAccountNestedInput
+  voteRecords?: Prisma.VoteRecordUpdateManyWithoutAccountNestedInput
+  ranks?: Prisma.AccountRankUpdateManyWithoutAccountNestedInput
+}
+
+export type MinecraftAccountUncheckedUpdateWithoutSkinInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  mcUuid?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountType?: Prisma.NullableEnumAccountTypeFieldUpdateOperationsInput | $Enums.AccountType | null
+  onlineModeVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  linkedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  playtimeTotalSeconds?: Prisma.IntFieldUpdateOperationsInput | number
+  playtimeCarrySeconds?: Prisma.IntFieldUpdateOperationsInput | number
+  firstSeenAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lastSeenAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lbHidden?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lbBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  balance?: Prisma.TokenBalanceUncheckedUpdateOneWithoutAccountNestedInput
+  transactions?: Prisma.TokenTransactionUncheckedUpdateManyWithoutAccountNestedInput
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutAccountNestedInput
+  rewards?: Prisma.RewardQueueUncheckedUpdateManyWithoutAccountNestedInput
+  playtimeRecords?: Prisma.PlaytimeRecordUncheckedUpdateManyWithoutAccountNestedInput
+  voteRecords?: Prisma.VoteRecordUncheckedUpdateManyWithoutAccountNestedInput
+  ranks?: Prisma.AccountRankUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 
@@ -1661,6 +1822,7 @@ export type MinecraftAccountSelect<ExtArgs extends runtime.Types.Extensions.Inte
   transactions?: boolean | Prisma.MinecraftAccount$transactionsArgs<ExtArgs>
   purchases?: boolean | Prisma.MinecraftAccount$purchasesArgs<ExtArgs>
   rewards?: boolean | Prisma.MinecraftAccount$rewardsArgs<ExtArgs>
+  skin?: boolean | Prisma.MinecraftAccount$skinArgs<ExtArgs>
   playtimeRecords?: boolean | Prisma.MinecraftAccount$playtimeRecordsArgs<ExtArgs>
   voteRecords?: boolean | Prisma.MinecraftAccount$voteRecordsArgs<ExtArgs>
   ranks?: boolean | Prisma.MinecraftAccount$ranksArgs<ExtArgs>
@@ -1724,6 +1886,7 @@ export type MinecraftAccountInclude<ExtArgs extends runtime.Types.Extensions.Int
   transactions?: boolean | Prisma.MinecraftAccount$transactionsArgs<ExtArgs>
   purchases?: boolean | Prisma.MinecraftAccount$purchasesArgs<ExtArgs>
   rewards?: boolean | Prisma.MinecraftAccount$rewardsArgs<ExtArgs>
+  skin?: boolean | Prisma.MinecraftAccount$skinArgs<ExtArgs>
   playtimeRecords?: boolean | Prisma.MinecraftAccount$playtimeRecordsArgs<ExtArgs>
   voteRecords?: boolean | Prisma.MinecraftAccount$voteRecordsArgs<ExtArgs>
   ranks?: boolean | Prisma.MinecraftAccount$ranksArgs<ExtArgs>
@@ -1744,6 +1907,7 @@ export type $MinecraftAccountPayload<ExtArgs extends runtime.Types.Extensions.In
     transactions: Prisma.$TokenTransactionPayload<ExtArgs>[]
     purchases: Prisma.$PurchasePayload<ExtArgs>[]
     rewards: Prisma.$RewardQueuePayload<ExtArgs>[]
+    skin: Prisma.$SkinPayload<ExtArgs> | null
     playtimeRecords: Prisma.$PlaytimeRecordPayload<ExtArgs>[]
     voteRecords: Prisma.$VoteRecordPayload<ExtArgs>[]
     ranks: Prisma.$AccountRankPayload<ExtArgs>[]
@@ -2161,6 +2325,7 @@ export interface Prisma__MinecraftAccountClient<T, Null = never, ExtArgs extends
   transactions<T extends Prisma.MinecraftAccount$transactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.MinecraftAccount$transactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TokenTransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   purchases<T extends Prisma.MinecraftAccount$purchasesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.MinecraftAccount$purchasesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PurchasePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   rewards<T extends Prisma.MinecraftAccount$rewardsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.MinecraftAccount$rewardsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RewardQueuePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  skin<T extends Prisma.MinecraftAccount$skinArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.MinecraftAccount$skinArgs<ExtArgs>>): Prisma.Prisma__SkinClient<runtime.Types.Result.GetResult<Prisma.$SkinPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   playtimeRecords<T extends Prisma.MinecraftAccount$playtimeRecordsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.MinecraftAccount$playtimeRecordsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlaytimeRecordPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   voteRecords<T extends Prisma.MinecraftAccount$voteRecordsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.MinecraftAccount$voteRecordsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VoteRecordPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   ranks<T extends Prisma.MinecraftAccount$ranksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.MinecraftAccount$ranksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AccountRankPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -2714,6 +2879,25 @@ export type MinecraftAccount$rewardsArgs<ExtArgs extends runtime.Types.Extension
   take?: number
   skip?: number
   distinct?: Prisma.RewardQueueScalarFieldEnum | Prisma.RewardQueueScalarFieldEnum[]
+}
+
+/**
+ * MinecraftAccount.skin
+ */
+export type MinecraftAccount$skinArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Skin
+   */
+  select?: Prisma.SkinSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Skin
+   */
+  omit?: Prisma.SkinOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SkinInclude<ExtArgs> | null
+  where?: Prisma.SkinWhereInput
 }
 
 /**

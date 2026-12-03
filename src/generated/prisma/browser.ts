@@ -142,3 +142,38 @@ export type EventTransaction = Prisma.EventTransactionModel
  * A single-use code worth some event tokens: hidden in chests, crates or quests, or handed out as a paper item.
  */
 export type EventVoucher = Prisma.EventVoucherModel
+/**
+ * Model Skin
+ * A player's chosen skin picture (64x64 PNG). Kept as our own checked copy so pages never load images from other websites.
+ */
+export type Skin = Prisma.SkinModel
+/**
+ * Model UptimeCheck
+ * One uptime check: a heartbeat from the plugin, or a probe of the Java / Bedrock address. Old rows are deleted after 35 days.
+ */
+export type UptimeCheck = Prisma.UptimeCheckModel
+/**
+ * Model ConsoleLine
+ * 
+ */
+export type ConsoleLine = Prisma.ConsoleLineModel
+/**
+ * Model ConsoleCommand
+ * 
+ */
+export type ConsoleCommand = Prisma.ConsoleCommandModel
+/**
+ * Model Post
+ * 
+ */
+export type Post = Prisma.PostModel
+/**
+ * Model Announcement
+ * 
+ */
+export type Announcement = Prisma.AnnouncementModel
+/**
+ * Model Profile
+ * A player's public profile: bio, optional own avatar and banner (moving GIFs only for staff). Without an avatar the Minecraft skin head is shown.
+ */
+export type Profile = Prisma.ProfileModel

@@ -98,7 +98,7 @@ export default async function Home() {
                 <span className="flex items-center gap-2">
                   <span className="medal" style={i < 3 ? { background: MEDALS[i], color: "#1a1a1a" } : undefined}>{r.rank}</span>
                   {skinOf(r.username) && <SkinHead id={skinOf(r.username)!.id} v={skinOf(r.username)!.v} size={22} />}
-                  {rankOf(r.username) && <Rich text={rankOf(r.username)!} />} <span>{r.username}</span>
+                  {rankOf(r.username) && <Rich text={rankOf(r.username)!} />} <Link href={`/u/${r.username}`} className="hover:underline">{r.username}</Link>
                 </span>
                 <span className="font-semibold text-amber-400">{r.balance}</span>
               </li>))}

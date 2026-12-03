@@ -2,7 +2,9 @@ import { notFound, redirect } from "next/navigation";
 import { getPrisma } from "../../lib/db.ts";
 import { csrfToken, currentAuth } from "../../web/session.ts";
 import { getEarningConfig } from "../../services/settings.ts";
-import { adminAdjustAction, adminRateAction, adminServerInfoAction, adminVoteAction, leaderboardLinkedOnlyAction } from "../actions.ts";
+import { getStaffRanks } from "../../services/profiles.ts";
+import { getDiscordUrl } from "../../services/server-info.ts";
+import { adminAdjustAction, adminDiscordAction, adminProfileStaffAction, adminRateAction, adminServerInfoAction, adminVoteAction, leaderboardLinkedOnlyAction } from "../actions.ts";
 import { getServerInfo } from "../../services/server-info.ts";
 import { getVoteConfig, getVoteMode, listVoteSites } from "../../services/votes.ts";
 import { LB_LINKED_ONLY_KEY } from "../../services/queries.ts";
@@ -18,6 +20,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const db = getPrisma();
   const csrf = await csrfToken();
   const linkedOnly = (await db.setting.findUnique({ where: { key: LB_LINKED_ONLY_KEY } }))?.value === "1";
+  const discordUrl = await getDiscordUrl(db);
+  const staffRanks = await getStaffRanks(db);
   const [serverInfo, cfg, purchases, review, servers, voteCfg, voteMode, voteSites] = await Promise.all([
     getServerInfo(db),
     getEarningConfig(db),
@@ -36,6 +40,20 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <Notice error={e} ok={ok} />
       <section className="card"><h2 className="mb-2 font-semibold">Connected servers</h2>
         {servers.length === 0 ? <p className="text-sm text-zinc-400">No server has contacted the site yet.</p> : servers.map((s) => <p key={s.id} className="text-sm">{s.name} <span className="text-zinc-500">last seen {s.lastSeenAt?.toISOString().slice(0, 16).replace("T", " ")}</span></p>)}</section>
+      <section className="card space-y-2"><h2 className="font-semibold">Discord link</h2>
+        <p className="text-sm text-zinc-400">Visitors who open <code className="text-amber-400">/discord</code> on your site are sent to this invite link (and a Discord button appears in the top menu). Use a permanent invite so it never expires.</p>
+        <form action={adminDiscordAction} className="flex flex-wrap items-end gap-3">{hidden}
+          <div className="min-w-[16rem] flex-1"><label className="label" htmlFor="discordUrl">Discord invite link (empty = off)</label><input id="discordUrl" name="discordUrl" defaultValue={discordUrl} placeholder="https://discord.gg/yourcode" className="input" maxLength={200} /></div>
+          <button className="btn">Save Discord link</button>
+        </form>
+      </section>
+      <section className="card space-y-2"><h2 className="font-semibold">Profiles: who may use moving pictures</h2>
+        <p className="text-sm text-zinc-400">Everyone can set a still avatar and banner on their profile (PNG, JPG or WebP). Moving ones (GIF and animated WebP/PNG) are for staff. Website admins always count as staff. Also allow players holding these ranks (rank names, separated by commas):</p>
+        <form action={adminProfileStaffAction} className="flex flex-wrap items-end gap-3">{hidden}
+          <div className="min-w-[16rem] flex-1"><label className="label" htmlFor="staffRanks">Staff ranks</label><input id="staffRanks" name="ranks" defaultValue={staffRanks.join(", ")} placeholder="moderator, helper" className="input" maxLength={300} /></div>
+          <button className="btn">Save staff ranks</button>
+        </form>
+      </section>
       <section className="card"><h2 className="mb-2 font-semibold">Server address and live status</h2>
         <form action={adminServerInfoAction} className="space-y-3">{hidden}
           <div className="grid gap-3 sm:grid-cols-3">

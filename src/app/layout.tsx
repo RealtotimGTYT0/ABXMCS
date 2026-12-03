@@ -7,6 +7,7 @@ import { getPrisma } from "../lib/db.ts";
 import { ALL_THEMES, STATIC_THEMES, ANIMATED_THEMES, effectiveTheme, getAppearance, type Appearance } from "../services/appearance.ts";
 import { COLOR_KEYS, COLOR_LABELS, type ThemeColors, listBuiltinOverrides, listCustomThemes, parseMine, themeVars } from "../services/themes.ts";
 import { currentAuth, csrfToken } from "../web/session.ts";
+import { getDiscordUrl } from "../services/server-info.ts";
 import { Announcements } from "./Announcements.tsx";
 import { logoutAction, setMyThemeAction, setThemeAction } from "./actions.ts";
 
@@ -22,6 +23,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const auth = await currentAuth().catch(() => null);
   const csrf = auth ? await csrfToken() : "";
   const look = await getAppearance(getPrisma()).catch(() => FALLBACK);
+  const discordOn = !!(await getDiscordUrl(getPrisma()).catch(() => ""));
   const isAdmin = auth?.user.role === "ADMIN";
   const jar = await cookies();   // set by proxy.ts, and only for messages this site signed
   const customs = await listCustomThemes(getPrisma()).catch(() => []);
@@ -48,6 +50,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <Link href="/vote">Vote</Link>
             <Link href="/events">Events</Link>
             <Link href="/news">News</Link>
+            {discordOn && <a href="/discord">Discord</a>}
             <span className="flex-1" />
             <details className="relative">
               <summary className="btn-ghost cursor-pointer list-none">Theme</summary>
