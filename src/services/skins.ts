@@ -81,8 +81,8 @@ export async function mojangSkin(username: string, get: Getter = safeGet): Promi
 export async function setSkin(db: Db, mcAccountId: string, source: SkinSource, get: Getter = safeGet, now: Date = new Date()): Promise<void> {
   const value = source.value.trim();
   if (!value || value.length > 300) throw new AppError("VALIDATION", "Please type a Minecraft username or a link to a skin picture");
-  const prev = await db.skin.findUnique({ where: { mcAccountId }, select: { updatedAt: true } });
-  if (prev && now.getTime() - prev.updatedAt.getTime() < SKIN_COOLDOWN_MS) throw new AppError("VALIDATION", "Please wait half a minute before changing your skin again");
+  const prev = await db.skin.findUnique({ where: { mcAccountId }, select: { updatedAt: true, sourceType: true } });
+  if (prev && (prev.sourceType === "MOJANG" || prev.sourceType === "URL") && now.getTime() - prev.updatedAt.getTime() < SKIN_COOLDOWN_MS) throw new AppError("VALIDATION", "Please wait half a minute before changing your skin again");
   const raw = source.type === "MOJANG" ? await mojangSkin(value, get) : await get(value, SKIN_MAX_BYTES);
   const png = normalizeSkinPng(raw);
   await db.skin.upsert({
@@ -99,4 +99,60 @@ export async function skinVersions(db: Db, ids: string[]): Promise<Map<string, n
   if (!ids.length) return new Map();
   const rows = await db.skin.findMany({ where: { mcAccountId: { in: ids } }, select: { mcAccountId: true, updatedAt: true } });
   return new Map(rows.map((r) => [r.mcAccountId, r.updatedAt.getTime()]));
+}
+
+// ------------------------------------------------------------------ automatic default skin (profile picture)
+const TEXTURE_URL = /^https:\/\/textures\.minecraft\.net\/texture\/[0-9a-f]{20,80}$/i;
+export const AUTO_RECHECK_MS = 6 * 3_600_000;
+
+/** The skin picture address inside a "textures" value (base64 JSON, the format Mojang and SkinRestorer both use). Only textures.minecraft.net is accepted. */
+export function textureUrl(valueB64: string): string | null {
+  try {
+    const url = (JSON.parse(Buffer.from(valueB64, "base64").toString("utf8")) as { textures?: { SKIN?: { url?: string } } }).textures?.SKIN?.url ?? "";
+    const https = url.replace(/^http:\/\//i, "https://");   // old SkinRestorer data uses http://
+    return TEXTURE_URL.test(https) ? https : null;
+  } catch { return null; }
+}
+
+/** Paid (online-mode) Minecraft UUIDs are version 4; offline-mode UUIDs are version 3, so Mojang cannot know them. */
+export const isPremiumUuid = (uuid: string): boolean => uuid.replace(/-/g, "").charAt(12) === "4";
+
+/** Mojang's skin for this exact UUID, or null. */
+export async function mojangSkinUrlByUuid(uuid: string, get: Getter = safeGet): Promise<string | null> {
+  const id = uuid.replace(/-/g, "").toLowerCase();
+  if (!/^[0-9a-f]{32}$/.test(id)) return null;
+  try {
+    const prof = JSON.parse((await get(`https://sessionserver.mojang.com/session/minecraft/profile/${id}`, 20000)).toString("utf8")) as { properties?: { name: string; value: string }[] };
+    const tex = prof.properties?.find((p) => p.name === "textures");
+    return tex ? textureUrl(tex.value) : null;
+  } catch { return null; }
+}
+
+export type AutoSkinResult = "UUID" | "SKINREST" | "KEPT" | "NONE";
+
+/**
+ * The default profile picture: the player's own skin. Order: (1) a skin the player chose themselves is never touched,
+ * (2) the skin Mojang has for their UUID (paid accounts), (3) the skin SkinRestorer gave them in game (offline-mode accounts, or paid accounts Mojang does not answer for).
+ * Called when the plugin reports a player joining. Network work only happens when something could have changed.
+ */
+export async function autoSkin(db: Db, acct: { id: string; mcUuid: string }, srTextures: string | undefined, get: Getter = safeGet, now: Date = new Date()): Promise<AutoSkinResult> {
+  const existing = await db.skin.findUnique({ where: { mcAccountId: acct.id }, select: { sourceType: true, sourceValue: true, updatedAt: true } });
+  if (existing && (existing.sourceType === "MOJANG" || existing.sourceType === "URL")) return "KEPT";
+  let url: string | null = null, type: "UUID" | "SKINREST" = "UUID";
+  if (isPremiumUuid(acct.mcUuid)) {
+    if (existing && now.getTime() - existing.updatedAt.getTime() < AUTO_RECHECK_MS) return "KEPT";   // ask Mojang at most every 6 hours
+    url = await mojangSkinUrlByUuid(acct.mcUuid, get);
+  }
+  if (!url && srTextures) { url = textureUrl(srTextures); type = "SKINREST"; }
+  if (!url) return existing ? "KEPT" : "NONE";
+  if (existing && existing.sourceValue === url) {
+    if (existing.sourceType === type) { if (type === "UUID") await db.skin.update({ where: { mcAccountId: acct.id }, data: { updatedAt: now } }); return "KEPT"; }
+  }
+  const png = normalizeSkinPng(await get(url, SKIN_MAX_BYTES));
+  await db.skin.upsert({
+    where: { mcAccountId: acct.id },
+    create: { mcAccountId: acct.id, png: new Uint8Array(png), sourceType: type, sourceValue: url, updatedAt: now },
+    update: { png: new Uint8Array(png), sourceType: type, sourceValue: url, updatedAt: now },
+  });
+  return type;
 }

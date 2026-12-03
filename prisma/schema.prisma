@@ -113,6 +113,7 @@ model User {
   updatedAt              DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   minecraftAccount MinecraftAccount?
+  profile          Profile?
   sessions         Session[]
   linkCodes        LinkCode[]
   purchases        Purchase[]
@@ -648,4 +649,20 @@ model Announcement {
 
   @@index([active, createdAt])
   @@map("announcements")
+}
+
+/// A player's public profile: bio, optional own avatar and banner (moving GIFs only for staff). Without an avatar the Minecraft skin head is shown.
+model Profile {
+  userId       String   @id @map("user_id") @db.Uuid
+  bio          String   @default("") @db.VarChar(300)
+  isPublic     Boolean  @default(true) @map("is_public")
+  avatar       Bytes?
+  avatarMime   String?  @map("avatar_mime") @db.VarChar(16)
+  banner       Bytes?
+  bannerMime   String?  @map("banner_mime") @db.VarChar(16)
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
 }

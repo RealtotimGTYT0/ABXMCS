@@ -2,7 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Db } from "../lib/db.ts";
 import { DEFAULT_JAVA_PORT, parseAddress, pingBedrock, pingJava, type ServerInfo } from "./server-info.ts";
 
-export type Source = "PLUGIN" | "JAVA" | "BEDROCK";
+/** BACKUP = heartbeat from a backup server (kept apart so it never makes the main server look online). */
+export type Source = "PLUGIN" | "JAVA" | "BEDROCK" | "BACKUP";
 export const BUCKET_MS = 5 * 60_000;
 export const KEEP_DAYS = 35;
 /** The plugin sends a heartbeat every minute; it counts as online while the last one is younger than this. */

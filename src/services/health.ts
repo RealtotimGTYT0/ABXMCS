@@ -9,6 +9,7 @@ export const CHECKS: { label: string; since: string; probe: (db: Db) => Promise<
   { label: "Console commands", since: "web 4.5", probe: (db) => db.consoleCommand.count() },
   { label: "News posts", since: "web 4.7", probe: (db) => db.post.count() },
   { label: "Announcements", since: "web 4.7", probe: (db) => db.announcement.count() },
+  { label: "Profiles", since: "web 4.8", probe: (db) => db.profile.count() },
 ];
 
 export interface HealthRow { label: string; since: string; ok: boolean; error?: string }

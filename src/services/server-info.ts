@@ -21,6 +21,19 @@ export function bedrockConnectLink(info: Pick<ServerInfo, "bedrockAddress" | "be
   return `minecraft://?addExternalServer=${encodeURIComponent(info.bedrockAddress)}|${info.bedrockAddress}:${info.bedrockPort}`;
 }
 
+const DISCORD_KEY = "site.discord_url";
+/** The Discord invite link the /discord page sends visitors to. Only https links; empty means "not set". */
+export function validateDiscordUrl(raw: string): string {
+  const u = raw.trim();
+  if (!u) return "";
+  let url: URL;
+  try { url = new URL(u); } catch { throw new AppError("VALIDATION", "The Discord link must look like https://discord.gg/yourcode"); }
+  if (url.protocol !== "https:" || url.username || url.password || u.length > 200 || /[\s<>"']/.test(u)) throw new AppError("VALIDATION", "The Discord link must look like https://discord.gg/yourcode");
+  return url.toString();
+}
+export async function getDiscordUrl(db: Db): Promise<string> { return (await getSetting(db, DISCORD_KEY)) ?? ""; }
+export async function setDiscordUrl(db: Db, raw: string): Promise<void> { await setSetting(db, DISCORD_KEY, validateDiscordUrl(raw)); }
+
 /** A link an admin typed for the button: only minecraft:// or http(s):// (never javascript: and the like). Empty means "make one for me". */
 export function validateConnectUrl(raw: string): string {
   const u = raw.trim().replace(/ /g, "%20");   // a name like "AB Blitz" is fine; spaces become %20
